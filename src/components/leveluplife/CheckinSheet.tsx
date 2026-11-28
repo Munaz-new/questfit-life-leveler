@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { Checkin } from "@/lib/leveluplife/types";
 import { Button } from "@/components/ui/button";
-import { GlassCard } from "./Shell";
+import { ArrowUpRight, BatteryMedium, Clock3, Activity, Armchair, Waves, type LucideIcon } from "lucide-react";
+import studioPhoto from "@/assets/exercise-library/hinge_rdl_db/step-0.webp";
 
 interface Props {
   initialSitting: number;
@@ -20,20 +21,20 @@ export function CheckinSheet({ initialSitting, onSubmit }: Props) {
   const [sit, setSit] = useState(initialSitting);
 
   return (
-    <div className="space-y-4">
-      <header className="mb-2">
-        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Daily check-in</p>
-        <h1 className="text-2xl font-bold">Calibrating your session</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Four taps. Your protocol adapts to what's true today — not yesterday.
-        </p>
+    <section className="session-checkin">
+      <header className="session-cover">
+        <img src={studioPhoto} alt="" />
+        <div className="session-cover-copy">
+          <p>Daily check-in</p>
+          <h1>Build your <em>session.</em></h1>
+          <span>Your energy, time, and recovery shape today’s workout.</span>
+        </div>
       </header>
-
-      <GlassCard className="space-y-5">
-        <Row label="Energy">
+      <div className="session-controls">
+        <Row label="Energy" icon={BatteryMedium}>
           <Seg options={ENERGY} value={energy} onChange={setEnergy} />
         </Row>
-        <Row label="Time available">
+        <Row label="Time available" icon={Clock3}>
           <Seg
             options={TIMES}
             value={timeMin}
@@ -41,7 +42,7 @@ export function CheckinSheet({ initialSitting, onSubmit }: Props) {
             renderLabel={(v) => `${v} min`}
           />
         </Row>
-        <Row label="Soreness">
+        <Row label="Soreness" icon={Activity}>
           <Seg
             options={[false, true] as const}
             value={sore}
@@ -49,11 +50,12 @@ export function CheckinSheet({ initialSitting, onSubmit }: Props) {
             renderLabel={(v) => (v ? "Yes" : "No")}
           />
         </Row>
-        <Row label="Stress">
+        <Row label="Stress" icon={Waves}>
           <Seg options={STRESS} value={stress} onChange={setStress} />
         </Row>
-        <Row label={`Hours sat today: ${sit}h`}>
+        <Row label={`Time seated today · ${sit} h`} icon={Armchair}>
           <input
+            aria-label="Hours seated today"
             type="range"
             min={0}
             max={12}
@@ -62,26 +64,27 @@ export function CheckinSheet({ initialSitting, onSubmit }: Props) {
             className="w-full accent-[var(--cyan-glow)]"
           />
         </Row>
-      </GlassCard>
+
 
       <Button
         onClick={() =>
           onSubmit({ date: "", energy, timeMin, sore, stress }, sit)
         }
-        className="h-12 w-full rounded-2xl bg-gradient-primary font-semibold text-[var(--primary-foreground)] shadow-glow"
+        className="session-submit"
       >
-        Generate my protocol
+        Generate my protocol <ArrowUpRight aria-hidden="true" />
       </Button>
-    </div>
+      </div>
+    </section>
   );
 }
 
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
+function Row({ label, icon: Icon, children }: { label: string; icon: LucideIcon; children: React.ReactNode }) {
   return (
-    <div>
-      <p className="mb-2 text-[11px] uppercase tracking-[0.18em] text-muted-foreground">{label}</p>
+    <fieldset className="session-field">
+      <legend><Icon size={16} aria-hidden="true" />{label}</legend>
       {children}
-    </div>
+    </fieldset>
   );
 }
 
@@ -97,18 +100,14 @@ function Seg<T>({
   renderLabel?: (v: T) => string;
 }) {
   return (
-    <div className="flex gap-1.5 rounded-xl bg-white/5 p-1">
+    <div className="session-options">
       {options.map((o, i) => {
         const active = o === value;
         return (
           <button
             key={i}
             onClick={() => onChange(o)}
-            className={`flex-1 rounded-lg px-3 py-2 text-xs font-semibold capitalize transition ${
-              active
-                ? "bg-gradient-primary text-[var(--primary-foreground)] shadow-glow"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
+            aria-pressed={active}
           >
             {renderLabel ? renderLabel(o) : String(o)}
           </button>
