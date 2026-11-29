@@ -2,7 +2,7 @@
 
 Based on GymMane by InlitX.
 
-Source revision: https://github.com/InlitX/GymMane/tree/de325c94d4bb5bcc8461bb52754b66494a2c229c
+Source revision: https://github.com/InlitX/GymMane/tree/6fe0c2dc67e28a097601dbaa68fb18c94c8fdd3d
 
 The GymMane stopwatch icon is from `assets/icon/variants/stopwatch.webp`,
 included under GPL-3.0-only with GymMane's additional attribution term.
@@ -14,9 +14,13 @@ from Workout Guide by Bryl Lim, Everkinetic, and GymMane by InlitX. See the
 upstream modifications. LevelUp Life wraps the original paths in SVGs and
 adds timed frame visibility, a reduced-motion fallback, and a fill color.
 
-Seven catalog entries use GymMane's names and exercise instructions from
+Catalog entries use GymMane's names and exercise instructions from
 `lib/catalog/exercise_catalog.dart` under GPL-3.0-only. See the
 [additional terms](./ADDITIONAL_TERMS.md) and the upstream license.
+
+The ten ready-made programs, their set counts and weekly schedules come from
+`lib/catalog/program_templates.dart`. Exercise search also includes names from
+`lib/catalog/exercise_aliases.dart`.
 
 The Progress muscle-map paths are from `lib/catalog/body_svg.dart` (GPL-3.0-only).
 The Nunito fonts are distributed under the [SIL Open Font License](./Nunito-OFL.txt).
@@ -28,3 +32,5 @@ tags, aliases, and exercise mode metadata from GymMane’s
 more. The sport icons use the regular Phosphor Core 2.1.1 SVGs, as referenced
 by GymMane, with a fill-color adaptation. See the
 [Phosphor MIT license](./PHOSPHOR-LICENSE.txt).
+
+The embedded browser studio is the official [GymMane v2.5.0 web release](https://github.com/InlitX/GymMane/tree/v2.5.0), with a QuestFit base path and profile-specific browser storage. Its license, additional terms and asset credits are included in /gym-client/. The food photos and tables in QuestFit’s nutrition screen also come from that release.

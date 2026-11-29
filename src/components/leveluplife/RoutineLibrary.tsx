@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Download, Layers, Upload } from "lucide-react";
 import { z } from "zod";
+import templates from "@/lib/leveluplife/exercises/programTemplates.json";
+import { useApp } from "@/lib/leveluplife/store";
+import { parseTarget } from "@/lib/leveluplife/engine/xp";
 import { ROUTINE_MOVES } from "@/lib/leveluplife/engine/patterns";
 import type { WorkoutRoutine } from "@/lib/leveluplife/types";
 
@@ -48,6 +51,29 @@ export function RoutineLibrary({ onSave }: { onSave: (value: WorkoutRoutine) => 
   const [text, setText] = useState("");
   const [feedback, setFeedback] = useState("");
 
+  const { state, setGymSchedule } = useApp();
+
+  function addProgram(program: (typeof templates)[number]) {
+    const week = Array<string>(7).fill("");
+    const routines = program.days.map((day) => {
+      const id = crypto.randomUUID();
+      for (const weekday of day.weekdays) week[weekday - 1] = id;
+      const exercises = Object.entries(day.sets).map(([name, count]) => {
+        const move = byName.get(name.toLowerCase());
+        if (!move || !count) throw new Error(`Missing template exercise: ${name}`);
+        const target = parseTarget(move.reps);
+        const reps = program.name === "StrongLifts 5×5" || program.name === "Starting Strength"
+          ? "5" : target.kind === "time" ? `${target.seconds}s` : target.perSet;
+        return { ...exerciseFor(move), target: `${count} × ${reps}` };
+      });
+      return { id, name: day.name === program.name ? day.name : `${program.name} · ${day.name}`, exercises };
+    });
+    routines.forEach(onSave);
+    const canSchedule = state.gymSchedule.mode === "fixed" && !state.gymSchedule.week.some(Boolean);
+    if (canSchedule) setGymSchedule({ ...state.gymSchedule, week });
+    setFeedback(canSchedule ? `Added ${program.name} to your weekly plan.` : `Added ${program.name} to your routines.`);
+  }
+
   function importRoutines() {
     try {
       const result = importSchema.parse(JSON.parse(text)).map(({ name, exercises }) => {
@@ -92,6 +118,12 @@ export function RoutineLibrary({ onSave }: { onSave: (value: WorkoutRoutine) => 
           <Layers size={18} /> Ready-made plans
         </summary>
         <div className="gym-panel mt-2 space-y-2 p-3">
+          {templates.map((program) => (
+            <button key={program.name} className="gym-pill w-full text-left" onClick={() => addProgram(program)}>
+              <span className="font-semibold">{program.name}</span>
+              <span className="ml-2 text-xs text-muted-foreground">{program.days.reduce((sum, day) => sum + day.weekdays.length, 0)} days</span>
+            </button>
+          ))}
           {plans.map((plan) => (
             <button
               key={plan.name}

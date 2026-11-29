@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { GlassCard, MobileFrame } from "@/components/leveluplife/Shell";
 import { RoutineExport, RoutineLibrary } from "@/components/leveluplife/RoutineLibrary";
+import { MuscleSession } from "@/components/leveluplife/MuscleSession";
 import { GymSchedule } from "@/components/leveluplife/GymSchedule";
 import { EXERCISES } from "@/lib/leveluplife/exercises/library";
 import { ROUTINE_MOVES } from "@/lib/leveluplife/engine/patterns";
@@ -72,6 +73,7 @@ function Routines() {
         />
       ) : (
         <div className="mb-6 space-y-3">
+          <MuscleSession active={!!state.activeSession} onStart={start} onEdit={setDraft} />
           <GymSchedule onStart={start} />
           <h2 className="text-xs font-bold uppercase tracking-[.18em] text-[#aaa]">
             Your routines

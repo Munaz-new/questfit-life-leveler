@@ -16,6 +16,12 @@
       "Lower the barbell slowly towards your chest, keeping your elbows tucked in.",
       "Pause for a moment when the barbell touches your chest."
     ],
+    "aliases": [
+      "Bench Press (Barbell)",
+      "Flat Bench Press",
+      "Cable Bench Press",
+      "Barbell Guillotine Bench Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -34,6 +40,9 @@
       "Lower the dumbbells slowly to the sides of your chest, keeping your elbows at a 90-degree angle.",
       "Pause for a moment, then push the dumbbells back up to the starting position, fully extending your arms.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Bench Press (Dumbbell)"
     ],
     "loggingMode": ""
   },
@@ -55,6 +64,11 @@
       "Unrack the barbell and lower it slowly towards your chest, keeping your elbows at a 45-degree angle.",
       "Pause for a moment at the bottom, then push the barbell back up to the starting position."
     ],
+    "aliases": [
+      "Incline Bench Press (Barbell)",
+      "Cable Incline Bench Press",
+      "Barbell Incline Reverse-grip Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -75,6 +89,10 @@
       "Slowly lower the dumbbells to the sides of your chest, keeping your elbows at a 90-degree angle.",
       "Push the dumbbells back up to the starting position, fully extending your arms."
     ],
+    "aliases": [
+      "Incline Bench Press (Dumbbell)",
+      "Dumbbell Incline Hammer Press on Exercise Ball"
+    ],
     "loggingMode": ""
   },
   {
@@ -94,6 +112,9 @@
       "Pause for a moment at the bottom, then push the barbell back up to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Decline Bench Press (Barbell)"
+    ],
     "loggingMode": ""
   },
   {
@@ -110,6 +131,10 @@
       "Keeping a slight bend in your elbows, lower your arms out to the sides in a wide arc until you feel a stretch in your chest.",
       "Pause for a moment, then reverse the movement and bring the dumbbells back up to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Chest Fly (Dumbbell)",
+      "Dumbbell Flyes"
     ],
     "loggingMode": ""
   },
@@ -129,6 +154,14 @@
       "Pause for a moment when your chest is just above the ground, then push yourself back up to the starting position by straightening your arms.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Push Up (Bodyweight)",
+      "Press Up",
+      "Deep Push Up",
+      "Clock Push-up",
+      "Body-up",
+      "Modified Push Up to Lower Arms"
+    ],
     "loggingMode": ""
   },
   {
@@ -146,6 +179,10 @@
       "Lower your body by bending your elbows until your shoulders are below your elbows.",
       "Push yourself back up to the starting position by straightening your arms.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Chest Dip (On Dip-pull-up Cage)",
+      "Chest Dip on Straight Bar"
     ],
     "loggingMode": ""
   },
@@ -166,6 +203,10 @@
       "Pause for a moment, then raise the dumbbell back to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Pullover (Dumbbell)",
+      "Dumbbell Around Pullover"
+    ],
     "loggingMode": ""
   },
   {
@@ -184,6 +225,13 @@
       "Lift the barbell to shoulder height, keeping your elbows slightly in front of the bar.",
       "Press the barbell overhead, extending your arms fully.",
       "Lower the barbell back to shoulder height and repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Overhead Press (Barbell)",
+      "Shoulder Press (Barbell)",
+      "Military Press (Barbell)",
+      "Standing Military Press",
+      "Barbell Seated Bradford Rocky Press"
     ],
     "loggingMode": ""
   },
@@ -204,6 +252,11 @@
       "Pause for a moment at the top, then slowly lower the dumbbells back down to shoulder level.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Shoulder Press (Dumbbell)",
+      "Overhead Press (Dumbbell)",
+      "Dumbbell Alternate Side Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -223,6 +276,11 @@
       "Pause for a moment at the top, then slowly lower the dumbbells back to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Arnold Press (Dumbbell)",
+      "Dumbbell Arnold Press V. 2",
+      "Dumbbell Cuban Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -241,6 +299,13 @@
       "Raise your arms out to the sides until they are parallel to the floor, keeping a slight bend in your elbows.",
       "Pause for a moment at the top, then slowly lower your arms back down to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Lateral Raise (Dumbbell)",
+      "Side Lateral Raise",
+      "Dumbbell Full Can Lateral Raise",
+      "Dumbbell Incline One Arm Lateral Raise",
+      "Dumbbell Incline Raise"
     ],
     "loggingMode": ""
   },
@@ -262,6 +327,9 @@
       "Pause for a moment at the top, then slowly lower your arms back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Lateral Raise (Cable)"
+    ],
     "loggingMode": ""
   },
   {
@@ -279,6 +347,11 @@
       "Keeping your arms straight, exhale and lift the dumbbells in front of you until they are at shoulder level.",
       "Pause for a moment at the top, then inhale and slowly lower the dumbbells back down to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Front Raise (Dumbbell)",
+      "Barbell Front Raise",
+      "Dumbbell Front Raise V. 2"
     ],
     "loggingMode": ""
   },
@@ -299,6 +372,12 @@
       "Pause for a moment at the top, then slowly lower your arms back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Reverse Fly (Dumbbell)",
+      "Rear Delt Fly (Dumbbell)",
+      "Dumbbell Reverse Fly",
+      "Barbell Rear Delt Raise"
+    ],
     "loggingMode": ""
   },
   {
@@ -316,6 +395,12 @@
       "Hold the contraction for a second, then slowly lower your shoulders back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Shrug (Dumbbell)",
+      "Dumbbell Incline Shoulder Raise",
+      "Dumbbell Decline Shrug",
+      "Dumbbell Incline Shrug"
+    ],
     "loggingMode": ""
   },
   {
@@ -332,6 +417,14 @@
       "Lift your shoulders up towards your ears as high as possible, squeezing your traps at the top.",
       "Hold for a moment, then slowly lower your shoulders back down to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Shrug (Barbell)",
+      "Barbell Incline Shoulder Raise",
+      "Smith Incline Shoulder Raises",
+      "Shrug (Machine)",
+      "Lever Shrug",
+      "Smith Back Shrug"
     ],
     "loggingMode": ""
   },
@@ -355,6 +448,13 @@
       "As you stand up straight, squeeze your glutes and keep your core engaged.",
       "Lower the barbell back down to the ground by bending at the hips and knees, keeping your back straight."
     ],
+    "aliases": [
+      "Deadlift (Barbell)",
+      "Conventional Deadlift",
+      "Cable Deadlift",
+      "Power Clean (Barbell)",
+      "Power Clean"
+    ],
     "loggingMode": ""
   },
   {
@@ -374,6 +474,11 @@
       "Bend at the hips, keeping your back straight and your knees slightly bent.",
       "Lower the barbell towards the ground, keeping it close to your body.",
       "Feel the stretch in your hamstrings as you lower the barbell."
+    ],
+    "aliases": [
+      "Romanian Deadlift (Barbell)",
+      "Stiff Leg Deadlift (Barbell)",
+      "Barbell Straight Leg Deadlift"
     ],
     "loggingMode": ""
   },
@@ -396,6 +501,9 @@
       "Engage your core and drive through your heels to lift the barbell off the ground, extending your hips and knees simultaneously.",
       "As you lift, keep your chest up and back straight, and push your hips forward to fully engage your glutes."
     ],
+    "aliases": [
+      "Sumo Deadlift (Barbell)"
+    ],
     "loggingMode": ""
   },
   {
@@ -416,6 +524,10 @@
       "Grasp the barbell with an overhand grip, hands slightly wider than shoulder-width apart.",
       "Pull the barbell towards your lower chest by retracting your shoulder blades and squeezing your back muscles.",
       "Pause for a moment at the top, then slowly lower the barbell back to the starting position."
+    ],
+    "aliases": [
+      "Bent Over Row (Barbell)",
+      "Barbell Row"
     ],
     "loggingMode": ""
   },
@@ -438,6 +550,10 @@
       "Pull the dumbbells up towards your chest, squeezing your shoulder blades together.",
       "Pause for a moment at the top, then slowly lower the dumbbells back down to the starting position."
     ],
+    "aliases": [
+      "Bent Over Row (Dumbbell)",
+      "Dumbbell Palm Rotational Bent Over Row"
+    ],
     "loggingMode": ""
   },
   {
@@ -459,6 +575,9 @@
       "Pull the barbell towards your upper abdomen, squeezing your shoulder blades together.",
       "Lower the barbell back down to the starting position."
     ],
+    "aliases": [
+      "Pendlay Row (Barbell)"
+    ],
     "loggingMode": ""
   },
   {
@@ -478,6 +597,14 @@
       "Pull the handles towards your body, squeezing your shoulder blades together.",
       "Pause for a moment at the peak of the movement, then slowly release the handles back to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Seated Cable Row",
+      "Seated Row (Cable)",
+      "Seated Cable Row - Bar Grip",
+      "Cable Decline Seated Wide-grip Row",
+      "Cable Floor Seated Wide-grip Row",
+      "Cable High Row (Kneeling)"
     ],
     "loggingMode": ""
   },
@@ -499,6 +626,15 @@
       "Lean back slightly and engage your core.",
       "Pull the cable bar down towards your chest, squeezing your shoulder blades together."
     ],
+    "aliases": [
+      "Lat Pulldown (Cable)",
+      "Lat Pulldown (Machine)",
+      "Lat Pulldown",
+      "Lat Pulldown Single Arm (Cable)",
+      "Alternate Lateral Pulldown",
+      "Cable Bar Lateral Pulldown",
+      "Cable Cross-over Lateral Pulldown"
+    ],
     "loggingMode": ""
   },
   {
@@ -519,6 +655,10 @@
       "Pause at the top of the movement, then slowly lower your body back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Pull Up",
+      "Weighted Muscle Up"
+    ],
     "loggingMode": ""
   },
   {
@@ -538,6 +678,11 @@
       "Continue pulling until your chin is above the bar.",
       "Pause for a moment at the top, then slowly lower your body back down to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Chin Up",
+      "Biceps Narrow Pull-ups",
+      "Biceps Pull-up"
     ],
     "loggingMode": ""
   },
@@ -560,6 +705,16 @@
       "Bend at the knees and hips, pushing your hips back and down as if sitting into a chair.",
       "Lower yourself until your thighs are parallel to the ground or slightly below."
     ],
+    "aliases": [
+      "Squat (Barbell)",
+      "Back Squat",
+      "Back Squat (Barbell)",
+      "Barbell Squat",
+      "High Bar Squat",
+      "Barbell Squat (On Knees)",
+      "Squat Jerk",
+      "Barbell Full Squat (Back Pov)"
+    ],
     "loggingMode": ""
   },
   {
@@ -580,6 +735,11 @@
       "Engage your core and keep your chest up as you lower your body down into a squat position, pushing your hips back and bending your knees.",
       "Lower until your thighs are parallel to the ground, or as low as you can comfortably go.",
       "Pause for a moment at the bottom, then push through your heels to return to the starting position."
+    ],
+    "aliases": [
+      "Front Squat (Barbell)",
+      "Barbell Clean-grip Front Squat",
+      "Barbell Front Chest Squat"
     ],
     "loggingMode": ""
   },
@@ -602,6 +762,11 @@
       "Pause for a moment at the bottom, then push through your heels to return to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Goblet Squat (Dumbbell)",
+      "Dumbbell Supported Squat",
+      "Weighted Squat"
+    ],
     "loggingMode": ""
   },
   {
@@ -621,6 +786,9 @@
       "Release the safety handles and lower the platform until your knees are bent to about 90 degrees.",
       "Push the platform away through your heels until your legs are almost straight.",
       "Stop short of locking your knees and lower again under control."
+    ],
+    "aliases": [
+      "Smith Leg Press"
     ],
     "loggingMode": ""
   },
@@ -643,6 +811,11 @@
       "Push through your right heel to return to the starting position.",
       "Repeat with your left leg."
     ],
+    "aliases": [
+      "Lunge (Dumbbell)",
+      "Walking Lunge (Dumbbell)",
+      "Weighted Lunge with Swing"
+    ],
     "loggingMode": ""
   },
   {
@@ -664,6 +837,10 @@
       "Continue lowering until your front thigh is parallel to the ground, then push through your front heel to return to the starting position.",
       "Repeat for the desired number of repetitions, then switch legs and repeat."
     ],
+    "aliases": [
+      "Bulgarian Split Squat (Dumbbell)",
+      "Barbell Split Squat V. 2"
+    ],
     "loggingMode": ""
   },
   {
@@ -684,6 +861,9 @@
       "Pause for a moment, then return to the starting position by squeezing your glutes and pushing your hips forward.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Good Morning (Barbell)"
+    ],
     "loggingMode": ""
   },
   {
@@ -702,6 +882,10 @@
       "Engage your glutes and core muscles, then lift your hips off the ground until your body forms a straight line from your knees to your shoulders.",
       "Pause for a moment at the top, squeezing your glutes.",
       "Slowly lower your hips back down to the starting position."
+    ],
+    "aliases": [
+      "Glute Bridge (Barbell)",
+      "Barbell Glute Bridge Two Legs on Bench"
     ],
     "loggingMode": ""
   },
@@ -741,6 +925,15 @@
       "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Standing Calf Raise (Barbell)",
+      "Barbell Floor Calf Raise",
+      "Cable Standing Calf Raise",
+      "Barbell Standing Leg Calf Raise",
+      "Standing Calf Raise (Dumbbell)",
+      "Dumbbell Standing Calf Raise",
+      "Smith Standing Leg Calf Raise"
+    ],
     "loggingMode": ""
   },
   {
@@ -759,6 +952,12 @@
       "Position the barbell across your thighs and hold it securely with your hands.",
       "Keeping your back straight and your core engaged, lift your heels off the ground by extending your ankles.",
       "Pause for a moment at the top, then slowly lower your heels back down to the starting position."
+    ],
+    "aliases": [
+      "Seated Calf Raise (Barbell)",
+      "Seated Calf Raise (Dumbbell)",
+      "Dumbbell Seated Calf Raise",
+      "Smith Seated One Leg Calf Raise"
     ],
     "loggingMode": ""
   },
@@ -779,6 +978,12 @@
       "Hold the contracted position for a brief pause as you squeeze your biceps.",
       "Inhale as you slowly begin to lower the bar back to the starting position."
     ],
+    "aliases": [
+      "Bicep Curl (Barbell)",
+      "Barbell Bicep Curl",
+      "Barbell Alternate Biceps Curl",
+      "Barbell Biceps Curl (With Arm Blaster)"
+    ],
     "loggingMode": ""
   },
   {
@@ -797,6 +1002,15 @@
       "Continue to raise the weights until your biceps are fully contracted and the dumbbells are at shoulder level.",
       "Hold the contracted position for a brief pause as you squeeze your biceps.",
       "Inhale and slowly begin to lower the dumbbells back to the starting position."
+    ],
+    "aliases": [
+      "Bicep Curl (Dumbbell)",
+      "Dumbbell Bicep Curl",
+      "Bicep Curl (Smith Machine)",
+      "Smith Machine Bicep Curl",
+      "Weighted Standing Curl",
+      "Bodyweight Side Lying Biceps Curl",
+      "Dumbbell Bicep Curl Lunge with Bowling Motion"
     ],
     "loggingMode": ""
   },
@@ -817,6 +1031,10 @@
       "Now, keeping the upper arms stationary, exhale and curl the weights while contracting your biceps.",
       "Continue to raise the weights until your biceps are fully contracted and the dumbbells are at shoulder level."
     ],
+    "aliases": [
+      "Hammer Curl (Dumbbell)",
+      "Dumbbell Alternate Seated Hammer Curl"
+    ],
     "loggingMode": ""
   },
   {
@@ -835,6 +1053,10 @@
       "Keeping your upper arms stationary, exhale and curl the barbell up towards your shoulders.",
       "Pause for a moment at the top, squeezing your biceps.",
       "Inhale and slowly lower the barbell back down to the starting position."
+    ],
+    "aliases": [
+      "Preacher Curl (Barbell)",
+      "Barbell Lying Preacher Curl"
     ],
     "loggingMode": ""
   },
@@ -855,6 +1077,11 @@
       "Continue to raise the dumbbell until your biceps are fully contracted and the dumbbell is at shoulder level.",
       "Hold the contracted position for a brief pause as you squeeze your biceps."
     ],
+    "aliases": [
+      "Concentration Curl (Dumbbell)",
+      "Biceps Leg Concentration Curl",
+      "Cable Concentration Curl"
+    ],
     "loggingMode": ""
   },
   {
@@ -874,6 +1101,10 @@
       "Keep your elbows close to your sides and your upper arms stationary.",
       "Exhale and push the bar down until your elbows are fully extended."
     ],
+    "aliases": [
+      "Triceps Pushdown (Cable)",
+      "Tricep Pushdown"
+    ],
     "loggingMode": ""
   },
   {
@@ -890,6 +1121,10 @@
       "Keeping your upper arms stationary, slowly lower the barbell towards your forehead by bending your elbows.",
       "Pause for a moment at the bottom, then extend your arms back up to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Skullcrusher (Barbell)",
+      "Lying Triceps Extension (Barbell)"
     ],
     "loggingMode": ""
   },
@@ -908,6 +1143,11 @@
       "Extend your arm back up to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Triceps Extension (Dumbbell)",
+      "Overhead Tricep Extension (Dumbbell)",
+      "Dumbbell Forward Lunge Triceps Extension"
+    ],
     "loggingMode": ""
   },
   {
@@ -924,6 +1164,13 @@
       "Grasp the rope with both hands, palms facing each other, and bring your hands above your head.",
       "Keep your upper arms close to your head and your elbows pointing forward.",
       "Slowly lower the rope behind your head by bending your elbows."
+    ],
+    "aliases": [
+      "Triceps Extension (Cable)",
+      "Overhead Tricep Extension (Cable)",
+      "Cable Alternate Triceps Extension",
+      "Cable High Pulley Overhead Tricep Extension",
+      "Bodyweight Kneeling Triceps Extension"
     ],
     "loggingMode": ""
   },
@@ -945,6 +1192,10 @@
       "Pause for a moment at the bottom, then push yourself back up to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Triceps Dip (Bodyweight)",
+      "Tricep Dip"
+    ],
     "loggingMode": ""
   },
   {
@@ -961,6 +1212,10 @@
       "Extend your legs straight out behind you, with your toes on the ground.",
       "Engage your core and lift your body off the ground, balancing on your forearms and toes.",
       "Keep your body in a straight line from your head to your heels."
+    ],
+    "aliases": [
+      "Weighted Plank",
+      "Plank (Weighted)"
     ],
     "loggingMode": "time"
   },
@@ -979,6 +1234,12 @@
       "Pause for a moment at the top, then slowly lower your shoulders back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Crunch",
+      "Crunch (Bodyweight)",
+      "3/4 Sit-up",
+      "Arms Overhead Full Sit-up"
+    ],
     "loggingMode": ""
   },
   {
@@ -995,6 +1256,10 @@
       "Continue lifting until your legs are parallel to the ground or slightly higher.",
       "Pause for a moment at the top, then slowly lower your legs back down to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Weighted Hanging Leg-hip Raise",
+      "Arm Slingers Hanging Straight Legs"
     ],
     "loggingMode": ""
   },
@@ -1015,6 +1280,11 @@
       "Lift your feet off the ground, balancing on your sit bones.",
       "Twist your torso to the right, bringing your hands or weight towards the right side of your body."
     ],
+    "aliases": [
+      "Russian Twist (Bodyweight)",
+      "Cable Russian Twists (On Stability Ball)",
+      "Barbell Seated Twist"
+    ],
     "loggingMode": ""
   },
   {
@@ -1034,6 +1304,11 @@
       "Pause for a moment, then raise the barbell back to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Barbell Decline Bent Arm Pullover",
+      "Barbell Pullover",
+      "Barbell Pullover to Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -1052,6 +1327,13 @@
       "Extend your arms fully, allowing the dumbbells to hang straight down from your shoulders.",
       "Pull the dumbbells up towards your chest, squeezing your shoulder blades together.",
       "Pause for a moment at the top, then slowly lower the dumbbells back to the starting position."
+    ],
+    "aliases": [
+      "Dumbbell Lying Rear Delt Row",
+      "Barbell Incline Row",
+      "Dumbbell Reverse Grip Incline Bench One Arm Row",
+      "Dumbbell Reverse Grip Incline Bench Two Arm Row",
+      "Cable Incline Bench Row"
     ],
     "loggingMode": ""
   },
@@ -1093,6 +1375,9 @@
       "Pull yourself up until your chin clears the bar.",
       "Lower yourself slowly until your arms are straight."
     ],
+    "aliases": [
+      "Weighted Close Grip Chin-up on Dip Cage"
+    ],
     "loggingMode": ""
   },
   {
@@ -1130,6 +1415,12 @@
       "Engage your back muscles and pull your body up towards the handles, keeping your elbows close to your body.",
       "Continue pulling until your chin is above the handles."
     ],
+    "aliases": [
+      "Pull Up (Assisted)",
+      "Assisted Pull Up (Machine)",
+      "Assisted Parallel Close Grip Pull-up",
+      "Assisted Standing Pull-up"
+    ],
     "loggingMode": ""
   },
   {
@@ -1150,6 +1441,9 @@
       "Raise your torso back up until your body forms a straight line.",
       "Squeeze your glutes at the top without arching your lower back."
     ],
+    "aliases": [
+      "Weighted Hyperextension (On Stability Ball)"
+    ],
     "loggingMode": ""
   },
   {
@@ -1168,6 +1462,9 @@
       "Lower the barbell behind your head in a controlled manner, keeping your arms straight.",
       "Pause for a moment, then raise the barbell back to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Barbell Decline Pullover"
     ],
     "loggingMode": ""
   },
@@ -1209,6 +1506,10 @@
       "Pull your chest towards the bar or surface by squeezing your shoulder blades together and bending your elbows.",
       "Continue pulling until your chin is above the bar or surface."
     ],
+    "aliases": [
+      "Horizontal Row",
+      "Bodyweight Squatting Row"
+    ],
     "loggingMode": ""
   },
   {
@@ -1229,6 +1530,11 @@
       "Keep your back straight and your core engaged.",
       "Pull the handles towards your body, squeezing your shoulder blades together."
     ],
+    "aliases": [
+      "Seated Row (Machine)",
+      "Iso-Lateral Row (Machine)",
+      "Lever Seated Row"
+    ],
     "loggingMode": ""
   },
   {
@@ -1248,6 +1554,10 @@
       "Engage your back muscles and pull your body up towards the bar, keeping your elbows close to your body.",
       "Continue pulling until your chin is above the bar.",
       "Pause for a moment at the top, then slowly lower your body back down to the starting position."
+    ],
+    "aliases": [
+      "Pull Up (Weighted)",
+      "Weighted One Hand Pull Up"
     ],
     "loggingMode": ""
   },
@@ -1270,6 +1580,11 @@
       "Keep your back straight and engage your core.",
       "Pull the handles towards your torso, squeezing your shoulder blades together."
     ],
+    "aliases": [
+      "T Bar Row",
+      "T Bar Row (Machine)",
+      "Lever T Bar Row"
+    ],
     "loggingMode": ""
   },
   {
@@ -1288,6 +1603,9 @@
       "Step back until your arms are straight and the weight is off the stack.",
       "Pull the rope towards your forehead, splitting your hands apart as you go.",
       "Hold the squeeze between your shoulder blades and return under control."
+    ],
+    "aliases": [
+      "Face Pull (Cable)"
     ],
     "loggingMode": ""
   },
@@ -1308,6 +1626,10 @@
       "Squeeze your back at the top without twisting your torso.",
       "Lower the dumbbell slowly until your arm is straight again."
     ],
+    "aliases": [
+      "Single Arm Dumbbell Row",
+      "Dumbbell Row"
+    ],
     "loggingMode": ""
   },
   {
@@ -1327,6 +1649,9 @@
       "Pull the handle down to your upper chest, driving your elbows to your sides.",
       "Let the handle rise slowly until your arms are fully stretched."
     ],
+    "aliases": [
+      "Lat Pulldown - Close Grip (Cable)"
+    ],
     "loggingMode": ""
   },
   {
@@ -1345,6 +1670,9 @@
       "Pull your shoulder blades down before you bend your arms.",
       "Bring the bar down to your collarbone, opening your chest.",
       "Let the bar travel back up slowly until your lats are stretched."
+    ],
+    "aliases": [
+      "Lat Pulldown - Wide Grip (Cable)"
     ],
     "loggingMode": ""
   },
@@ -1366,6 +1694,9 @@
       "Let your shoulder rotate back at the end of the pull.",
       "Return the handle forward slowly and let your shoulder stretch."
     ],
+    "aliases": [
+      "Seated Row Single Arm (Cable)"
+    ],
     "loggingMode": ""
   },
   {
@@ -1385,6 +1716,9 @@
       "Grab the end of the bar with the hand furthest from it.",
       "Row the bar up to your hip, keeping your elbow high and wide.",
       "Lower it slowly until your arm hangs fully stretched."
+    ],
+    "aliases": [
+      "Meadows Row (Barbell)"
     ],
     "loggingMode": ""
   },
@@ -1445,6 +1779,9 @@
       "Take your feet off the box and hold the top position.",
       "Lower yourself as slowly as you can, counting to three.",
       "Step back up to the top and start the next rep."
+    ],
+    "aliases": [
+      "Pull-up Negatives"
     ],
     "loggingMode": ""
   },
@@ -1643,6 +1980,9 @@
       "Squeeze your shoulder blades together at the end.",
       "Bring your hands back together slowly."
     ],
+    "aliases": [
+      "Band Pullaparts"
+    ],
     "loggingMode": ""
   },
   {
@@ -1804,6 +2144,10 @@
       "Return in reverse order: arms, then torso, then legs.",
       "Keep the stroke long and let the rhythm settle."
     ],
+    "aliases": [
+      "Rowing (Machine)",
+      "Rowing"
+    ],
     "loggingMode": "cardio"
   },
   {
@@ -1823,6 +2167,9 @@
       "Hinge at the hips and pull both handles down past your thighs.",
       "Use your core and lats, not just your arms.",
       "Stand back up and reach overhead for the next pull."
+    ],
+    "aliases": [
+      "Ski Machine"
     ],
     "loggingMode": "cardio"
   },
@@ -1863,6 +2210,10 @@
       "Pause for a moment, then push yourself back up to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Chest Dip (Assisted)",
+      "Assisted Triceps Dip (Kneeling)"
+    ],
     "loggingMode": ""
   },
   {
@@ -1900,6 +2251,9 @@
       "Lower your chest to just above the floor.",
       "Push back up until your arms are straight.",
       "Keep the plate steady without letting your hips sag."
+    ],
+    "aliases": [
+      "Weighted Drop Push Up"
     ],
     "loggingMode": ""
   },
@@ -1939,6 +2293,12 @@
       "Take a step forward, keeping your arms slightly bent.",
       "With a slight bend in your elbows, bring your hands together in front of your chest."
     ],
+    "aliases": [
+      "Cable Fly Crossovers",
+      "Chest Fly (Cable)",
+      "Cable Cross-over Variation",
+      "Cable Decline Fly"
+    ],
     "loggingMode": ""
   },
   {
@@ -1977,6 +2337,12 @@
       "Push the dumbbells back up to the starting position, fully extending your arms.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Decline Bench Press (Dumbbell)",
+      "Dumbbell Decline Hammer Press",
+      "Cable Decline Press",
+      "Dumbbell Decline One Arm Hammer Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -1996,6 +2362,12 @@
       "Pause for a moment, then slowly bring the handles back towards your chest, maintaining control throughout the movement.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Chest Press (Machine)",
+      "Seated Chest Press (Machine)",
+      "Lever Standing Chest Press",
+      "Machine Inner Chest Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -2012,6 +2384,9 @@
       "Lower the dumbbells out to the sides in a wide arc until you feel a stretch in your chest.",
       "Pause for a moment, then squeeze your chest muscles to bring the dumbbells back to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Dumbbell Decline Twist Fly"
     ],
     "loggingMode": ""
   },
@@ -2050,6 +2425,11 @@
       "Grip the bar with an overhand grip slightly wider than shoulder-width apart.",
       "Unrack the bar and lower it towards your chest, keeping your elbows tucked in.",
       "Pause for a moment when the bar touches your chest."
+    ],
+    "aliases": [
+      "Bench Press (Smith Machine)",
+      "Smith Decline Bench Press",
+      "Smith Decline Reverse-grip Press"
     ],
     "loggingMode": ""
   },
@@ -2127,6 +2507,11 @@
       "Squeeze your chest to bring the handles together in front of you.",
       "Open your arms back slowly until you feel a stretch across your chest."
     ],
+    "aliases": [
+      "Chest Fly (Machine)",
+      "Pec Deck (Machine)",
+      "Butterfly (Machine)"
+    ],
     "loggingMode": ""
   },
   {
@@ -2166,6 +2551,9 @@
       "Lower your chest towards the floor with your elbows tucked.",
       "Stop when your chest is a fist away from the ground.",
       "Push back up without letting your hips sag."
+    ],
+    "aliases": [
+      "Knee Push Up (Bodyweight)"
     ],
     "loggingMode": ""
   },
@@ -2325,6 +2713,11 @@
       "Pause for a moment at the peak contraction, then inhale and slowly return to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Rear Delt Reverse Fly (Machine)",
+      "Reverse Fly (Machine)",
+      "Lever Seated Reverse Fly"
+    ],
     "loggingMode": ""
   },
   {
@@ -2344,6 +2737,9 @@
       "Raise the plate in front of you until it reaches eye level.",
       "Pause at the top without leaning back.",
       "Lower the plate slowly back to your thighs."
+    ],
+    "aliases": [
+      "Weighted Front Raise"
     ],
     "loggingMode": ""
   },
@@ -2365,6 +2761,9 @@
       "Explosively extend your hips, knees, and ankles, driving the barbell upwards.",
       "As the barbell reaches chest level, pull it upwards with your arm, keeping it close to your body."
     ],
+    "aliases": [
+      "Dumbbell One Arm Snatch"
+    ],
     "loggingMode": ""
   },
   {
@@ -2381,6 +2780,9 @@
       "Hold your arms out in front of you with a slight bend in the elbows.",
       "Pull your arms out and back until they line up with your shoulders.",
       "Let your arms come back together in front of you slowly."
+    ],
+    "aliases": [
+      "Cable Cross-over Revers Fly"
     ],
     "loggingMode": ""
   },
@@ -2401,6 +2803,11 @@
       "Pause for a moment at the top, then slowly lower the handles back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Shoulder Press (Machine)",
+      "Seated Shoulder Press (Machine)",
+      "Cable Alternate Shoulder Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -2419,6 +2826,9 @@
       "Press the dumbbells overhead until your arms are straight.",
       "Keep your back against the pad throughout.",
       "Lower the dumbbells slowly back to your shoulders."
+    ],
+    "aliases": [
+      "Dumbbell Bench Seated Press"
     ],
     "loggingMode": ""
   },
@@ -2439,6 +2849,9 @@
       "Keep your elbows straight and your shoulders down.",
       "Draw small circles with your hands, slowly making them bigger.",
       "Switch direction halfway through the set."
+    ],
+    "aliases": [
+      "Weighted Round Arm"
     ],
     "loggingMode": ""
   },
@@ -2479,6 +2892,11 @@
       "Continue lifting until your arms are parallel to the floor.",
       "Pause for a moment at the top, then slowly lower the cable handle back to the starting position."
     ],
+    "aliases": [
+      "Front Raise (Cable)",
+      "Cable Forward Raise",
+      "Cable Front Shoulder Raise"
+    ],
     "loggingMode": ""
   },
   {
@@ -2518,6 +2936,12 @@
       "Press the bar upward until your arms are fully extended overhead.",
       "Pause for a moment at the top, then slowly lower the bar back down to shoulder level."
     ],
+    "aliases": [
+      "Smith Behind Neck Press",
+      "Shoulder Press (Smith Machine)",
+      "Smith Seated Shoulder Press",
+      "Smith Standing Behind Head Military Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -2537,6 +2961,9 @@
       "Lift the barbell off the rack and bring it to shoulder level, with your elbows bent and palms facing forward.",
       "Press the barbell overhead by extending your arms fully.",
       "Pause for a moment at the top, then slowly lower the barbell back to shoulder level."
+    ],
+    "aliases": [
+      "Barbell Seated Behind Head Military Press"
     ],
     "loggingMode": ""
   },
@@ -2558,6 +2985,10 @@
       "Stop when your elbows reach shoulder height, no higher.",
       "Lower the bar slowly back down to your thighs."
     ],
+    "aliases": [
+      "Upright Row (Barbell)",
+      "Upright Row (Cable)"
+    ],
     "loggingMode": ""
   },
   {
@@ -2576,6 +3007,9 @@
       "Push your arms out and up until they reach shoulder height.",
       "Keep your neck relaxed and your traps out of the movement.",
       "Lower the pads slowly back to your sides."
+    ],
+    "aliases": [
+      "Lateral Raise (Machine)"
     ],
     "loggingMode": ""
   },
@@ -2596,6 +3030,9 @@
       "Brace your core and keep your ribs down.",
       "Press the bar up and forward until your arm is straight.",
       "Bring the bar back to your shoulder under control."
+    ],
+    "aliases": [
+      "Landmine Press (Barbell)"
     ],
     "loggingMode": ""
   },
@@ -2757,6 +3194,10 @@
       "Pull the handle down and across your body towards the opposite knee, turning your hips and back foot.",
       "Return the handle slowly to the top and switch sides after the set."
     ],
+    "aliases": [
+      "Cable Judo Flip",
+      "Cable Seated Twist"
+    ],
     "loggingMode": ""
   },
   {
@@ -2776,6 +3217,9 @@
       "Drive through your heels to lift your hips until your body is straight from knees to shoulders.",
       "Squeeze your glutes at the top and lower your hips slowly."
     ],
+    "aliases": [
+      "Smith Hip Raise"
+    ],
     "loggingMode": ""
   },
   {
@@ -2793,6 +3237,11 @@
       "Keeping your back straight and your core engaged, slowly bend sideways at the waist towards the opposite side of the dumbbell, lowering the weight as far as you comfortably can.",
       "Pause for a moment, then slowly return to the starting position.",
       "Repeat for the desired number of repetitions, then switch sides and repeat."
+    ],
+    "aliases": [
+      "45° Side Bend",
+      "Barbell Side Bent V. 2",
+      "Cable Side Bend"
     ],
     "loggingMode": ""
   },
@@ -2813,6 +3262,12 @@
       "Pause for a moment at the bottom, then slowly return to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Cable Crunch",
+      "Kneeling Crunch (Cable)",
+      "Cable Standing Crunch",
+      "Cable Seated Crunch"
+    ],
     "loggingMode": ""
   },
   {
@@ -2832,6 +3287,9 @@
       "Pause for a moment at the top, then slowly lower your upper body back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Weighted Overhead Crunch (On Stability Ball)"
+    ],
     "loggingMode": ""
   },
   {
@@ -2849,6 +3307,12 @@
       "Pause for a moment, then slowly roll the barbell back towards your knees, maintaining control.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Ab Wheel",
+      "Ab Wheel Rollout",
+      "Barbell Rollerout from Bench",
+      "Barbell Standing Ab Rollerout"
+    ],
     "loggingMode": ""
   },
   {
@@ -2865,6 +3329,9 @@
       "Curl your hips up off the floor, bringing your knees towards your chest.",
       "Pause at the top and squeeze your abs.",
       "Lower your hips slowly back to the floor."
+    ],
+    "aliases": [
+      "Cable Reverse Crunch"
     ],
     "loggingMode": ""
   },
@@ -2885,6 +3352,9 @@
       "Return to the starting position and repeat on the left side, reaching your left hand towards your left heel.",
       "Continue alternating sides for the desired number of repetitions."
     ],
+    "aliases": [
+      "Alternate Heel Touchers"
+    ],
     "loggingMode": ""
   },
   {
@@ -2902,6 +3372,9 @@
       "Pause for a moment at the top, then slowly lower your upper body back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Barbell Press Sit-up"
+    ],
     "loggingMode": ""
   },
   {
@@ -2917,6 +3390,9 @@
       "Engage your core and lift your knees towards your chest, bringing them as close to your elbows as possible.",
       "Slowly lower your legs back down to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Arm Slingers Hanging Bent Knee Legs"
     ],
     "loggingMode": ""
   },
@@ -2937,6 +3413,11 @@
       "Slowly twist your torso to the right, bringing the weight or medicine ball towards the floor on your right side.",
       "Pause for a moment, then twist your torso to the left, bringing the weight or medicine ball towards the floor on your left side."
     ],
+    "aliases": [
+      "Russian Twist (Weighted)",
+      "Weighted Seated Twist (On Stability Ball)",
+      "Bent Knee Lying Twist"
+    ],
     "loggingMode": ""
   },
   {
@@ -2953,6 +3434,9 @@
       "Pull your knees towards your chest while bringing your torso forward.",
       "Squeeze your abs when your knees and chest meet.",
       "Extend your legs back out slowly without touching the floor."
+    ],
+    "aliases": [
+      "Barbell Sitted Alternate Leg Raise"
     ],
     "loggingMode": ""
   },
@@ -3012,6 +3496,9 @@
       "Switch sides in a slow, controlled pedalling motion.",
       "Keep your lower back pressed into the floor throughout."
     ],
+    "aliases": [
+      "Bicycle Crunch (Bodyweight)"
+    ],
     "loggingMode": ""
   },
   {
@@ -3032,6 +3519,9 @@
       "Swap legs quickly, as if you were running in place.",
       "Keep your hips low and your shoulders over your hands."
     ],
+    "aliases": [
+      "Mountain Climbers"
+    ],
     "loggingMode": "",
     "kind": "cardio"
   },
@@ -3051,6 +3541,9 @@
       "Lower one arm overhead and the opposite leg towards the floor.",
       "Stop just before your back arches and come back to the start.",
       "Alternate sides on every rep."
+    ],
+    "aliases": [
+      "Deadbugs"
     ],
     "loggingMode": ""
   },
@@ -3226,6 +3719,9 @@
       "Lift both legs until they point at the ceiling.",
       "Lower them slowly without touching the ground.",
       "Stop the descent as soon as your back starts to arch."
+    ],
+    "aliases": [
+      "Leg Raise (Bodyweight)"
     ],
     "loggingMode": ""
   },
@@ -3531,6 +4027,10 @@
       "Once both feet are on the step, lower your left foot back down to the starting position, keeping your right foot on the step.",
       "Repeat the movement, alternating which foot you step up with each time."
     ],
+    "aliases": [
+      "Dumbbell Step-up Lunge",
+      "Dumbbell Step-up Split Squat"
+    ],
     "loggingMode": ""
   },
   {
@@ -3633,6 +4133,10 @@
       "Drive up through your legs and use that push to press the bar overhead.",
       "Lower the bar back to your shoulders and reset before the next rep."
     ],
+    "aliases": [
+      "Clean and Press (Barbell)",
+      "Barbell Clean and Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -3652,6 +4156,11 @@
       "Keep your chest up and your back straight.",
       "Lower yourself until your thighs are parallel to the ground.",
       "Push through your heels to return to the starting position."
+    ],
+    "aliases": [
+      "Squat",
+      "Squat (Bodyweight)",
+      "Air Squat"
     ],
     "loggingMode": ""
   },
@@ -3693,6 +4202,9 @@
       "Keep your movements quick and light, focusing on staying on the balls of your feet.",
       "Continue for the desired duration or number of repetitions."
     ],
+    "aliases": [
+      "Quick Feet V. 2"
+    ],
     "loggingMode": ""
   },
   {
@@ -3713,6 +4225,9 @@
       "Engage your core and lower your body down into a squat position, keeping your chest up and knees tracking over your toes.",
       "Pause for a moment at the bottom, then push through your heels to return to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Overhead Squat (Barbell)"
     ],
     "loggingMode": ""
   },
@@ -3754,6 +4269,9 @@
       "Go down until your thigh is close to parallel with the floor.",
       "Push back to the middle and repeat on the other side."
     ],
+    "aliases": [
+      "Barbell Side Split Squat"
+    ],
     "loggingMode": ""
   },
   {
@@ -3793,6 +4311,9 @@
       "Lower your body by bending your front knee and hip, while keeping your back leg straight.",
       "Continue lowering until your front thigh is parallel to the ground.",
       "Pause for a moment, then push through your front heel to return to the starting position."
+    ],
+    "aliases": [
+      "Bulgarian Split Squat (Barbell)"
     ],
     "loggingMode": ""
   },
@@ -3835,6 +4356,9 @@
       "Continue lowering until your front thigh is parallel to the ground, and your back knee is hovering just above the ground.",
       "Pause for a moment, then push through your front heel to return to the starting position."
     ],
+    "aliases": [
+      "Suspended Split Squat"
+    ],
     "loggingMode": ""
   },
   {
@@ -3854,6 +4378,10 @@
       "As you come up from the squat, extend your arms overhead, reaching towards the ceiling.",
       "Return to the starting position by lowering your arms and bending your knees to squat down again.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Squat Sky Reaches",
+      "Squat to Overhead Reach with Twist"
     ],
     "loggingMode": ""
   },
@@ -3898,6 +4426,9 @@
       "Drive your hips forward to stand up tall with the bar.",
       "Lower the bar back to the pins under control."
     ],
+    "aliases": [
+      "Snatch Pull"
+    ],
     "loggingMode": ""
   },
   {
@@ -3917,6 +4448,9 @@
       "Squat down until your thighs are at least parallel to the floor.",
       "Drive through your feet to stand back up tall."
     ],
+    "aliases": [
+      "Belt Squat (Machine)"
+    ],
     "loggingMode": ""
   },
   {
@@ -3935,6 +4469,9 @@
       "Squeeze your knees together against the resistance.",
       "Hold for a second when your legs meet.",
       "Let the pads push your knees apart slowly."
+    ],
+    "aliases": [
+      "Hip Adduction (Machine)"
     ],
     "loggingMode": ""
   },
@@ -4016,6 +4553,9 @@
       "Lower straight down until your back knee is close to the floor.",
       "Drive through the front heel to return to the top."
     ],
+    "aliases": [
+      "Bulgarian Split Squat (Smith Machine)"
+    ],
     "loggingMode": ""
   },
   {
@@ -4055,6 +4595,9 @@
       "Lower your back knee until it almost touches the floor.",
       "Keep your front shin vertical and your chest up.",
       "Push through the front heel to step back together."
+    ],
+    "aliases": [
+      "Reverse Lunge (Bodyweight)"
     ],
     "loggingMode": ""
   },
@@ -4281,6 +4824,9 @@
       "Keep your chest up and your standing heel down.",
       "Push back up without letting the back foot touch down."
     ],
+    "aliases": [
+      "Advanced Shrimp Squat"
+    ],
     "loggingMode": ""
   },
   {
@@ -4382,6 +4928,10 @@
       "Keep your torso tall and let your arms swing at your sides.",
       "Slow the belt down for a few minutes before you step off."
     ],
+    "aliases": [
+      "Running (Treadmill)",
+      "Treadmill"
+    ],
     "loggingMode": "cardio"
   },
   {
@@ -4401,6 +4951,9 @@
       "Let your arms swing naturally rather than gripping the handrails.",
       "Roll through each step from heel to toe.",
       "Slow the belt down before stepping off the machine."
+    ],
+    "aliases": [
+      "Walking (Treadmill)"
     ],
     "loggingMode": "cardio"
   },
@@ -4462,6 +5015,10 @@
       "Pedal at a steady cadence and adjust the resistance to taste.",
       "Spin easy for a couple of minutes to finish."
     ],
+    "aliases": [
+      "Cycling (Indoor)",
+      "Indoor Cycling"
+    ],
     "loggingMode": "cardio"
   },
   {
@@ -4502,6 +5059,10 @@
       "Work the arms and legs together instead of just coasting.",
       "Lower the resistance for the final minutes."
     ],
+    "aliases": [
+      "Elliptical Machine",
+      "Elliptical"
+    ],
     "loggingMode": "cardio"
   },
   {
@@ -4540,6 +5101,9 @@
       "Pause for a moment at the top, then slowly lower the barbell back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Cable Drag Curl"
+    ],
     "loggingMode": ""
   },
   {
@@ -4559,6 +5123,9 @@
       "Continue to curl the dumbbell until your biceps are fully contracted and the dumbbell is at shoulder level.",
       "Pause for a moment, then inhale and slowly lower the dumbbell back to the starting position."
     ],
+    "aliases": [
+      "Preacher Curl (Dumbbell)"
+    ],
     "loggingMode": ""
   },
   {
@@ -4577,6 +5144,9 @@
       "Keep your elbows close to your sides and your upper arms stationary.",
       "Exhale and curl the cable attachment towards your shoulders, contracting your biceps.",
       "Pause for a moment at the top of the movement, squeezing your biceps."
+    ],
+    "aliases": [
+      "Bicep Curl (Cable)"
     ],
     "loggingMode": ""
   },
@@ -4635,6 +5205,9 @@
       "Continue to raise the cable rope attachment until your biceps are fully contracted and the rope is at shoulder level.",
       "Hold the contracted position for a brief pause as you squeeze your biceps."
     ],
+    "aliases": [
+      "Hammer Curl (Cable)"
+    ],
     "loggingMode": ""
   },
   {
@@ -4653,6 +5226,10 @@
       "Continue to raise the barbell until your biceps are fully contracted and the barbell is at shoulder level.",
       "Hold the contracted position for a brief pause as you squeeze your biceps.",
       "Inhale as you slowly lower the barbell back to the starting position, keeping your upper arms stationary."
+    ],
+    "aliases": [
+      "Reverse Curl (Barbell)",
+      "Barbell Reverse Preacher Curl"
     ],
     "loggingMode": ""
   },
@@ -4787,6 +5364,9 @@
       "Squeeze your biceps at the top of the curl.",
       "Lower the weights slowly until your arms are fully straight."
     ],
+    "aliases": [
+      "Incline Curl (Dumbbell)"
+    ],
     "loggingMode": ""
   },
   {
@@ -4805,6 +5385,11 @@
       "Unrack the barbell and lower it slowly towards your chest, keeping your elbows close to your body.",
       "Pause for a moment when the barbell touches your chest.",
       "Push the barbell back up to the starting position, fully extending your arms."
+    ],
+    "aliases": [
+      "Close Grip Bench Press (Barbell)",
+      "Barbell Incline Close Grip Bench Press",
+      "Smith Machine Decline Close Grip Bench Press"
     ],
     "loggingMode": ""
   },
@@ -4845,6 +5430,10 @@
       "Pause for a moment at the bottom, then push yourself back up to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Bench Dip",
+      "Bench Dip on Floor"
+    ],
     "loggingMode": ""
   },
   {
@@ -4864,6 +5453,9 @@
       "Lower your body by bending your elbows until your upper arms are parallel to the floor.",
       "Push yourself back up to the starting position by straightening your arms.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Weighted Three Bench Dips"
     ],
     "loggingMode": ""
   },
@@ -4917,6 +5509,10 @@
       "Push the handles down until your arms are straight.",
       "Let the handles come back up slowly until your elbows are fully bent."
     ],
+    "aliases": [
+      "Triceps Extension (Machine)",
+      "Lever Triceps Extension"
+    ],
     "loggingMode": ""
   },
   {
@@ -4955,6 +5551,10 @@
       "Keep your back close to the bench and your elbows slightly bent.",
       "Lower your body by bending your elbows until your upper arms are parallel to the floor.",
       "Push yourself back up to the starting position by straightening your arms."
+    ],
+    "aliases": [
+      "Weighted Straight Bar Dip",
+      "Weighted Triceps Dip on High Parallel Bars"
     ],
     "loggingMode": ""
   },
@@ -5009,6 +5609,9 @@
       "Stop a few centimetres above your throat.",
       "Press the bar back up by straightening your arms."
     ],
+    "aliases": [
+      "Barbell Jm Bench Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -5025,6 +5628,10 @@
       "Start with your elbow bent to 90 degrees.",
       "Straighten your arm behind you until it is fully extended.",
       "Bend the elbow slowly back to 90 degrees and switch arms after the set."
+    ],
+    "aliases": [
+      "Triceps Kickback (Cable)",
+      "Cable Kickback"
     ],
     "loggingMode": ""
   },
@@ -5044,6 +5651,9 @@
       "Engage your core and lower your body towards the ground, keeping your elbows close to your sides.",
       "Push through your palms to extend your arms and return to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Diamond Push-up"
     ],
     "loggingMode": ""
   },
@@ -5081,6 +5691,9 @@
       "Spread the ends of the rope apart at the bottom and squeeze your triceps.",
       "Let the rope rise back to chest height without moving your elbows."
     ],
+    "aliases": [
+      "Triceps Rope Pushdown (Cable)"
+    ],
     "loggingMode": ""
   },
   {
@@ -5099,6 +5712,10 @@
       "Keep your upper arms still and bend only at the elbows.",
       "Lower the dumbbell behind your head until you feel the triceps stretch.",
       "Extend your arms back to the top without flaring your elbows."
+    ],
+    "aliases": [
+      "Skullcrusher (Dumbbell)",
+      "Skull Crusher"
     ],
     "loggingMode": ""
   },
@@ -5200,6 +5817,9 @@
       "Lower your torso until it is parallel to the ground, feeling a stretch in your hamstrings.",
       "Engage your glutes and hamstrings to raise your torso back up to the starting position."
     ],
+    "aliases": [
+      "Smith Bent Knee Good Morning"
+    ],
     "loggingMode": ""
   },
   {
@@ -5260,6 +5880,9 @@
       "Stop when you feel a stretch in your hamstrings.",
       "Drive your hips forward to stand back up."
     ],
+    "aliases": [
+      "Smith Deadlift"
+    ],
     "loggingMode": ""
   },
   {
@@ -5279,6 +5902,9 @@
       "Reach down towards your toes with your hands, keeping your legs as straight as possible.",
       "Pause for a moment at the bottom, then slowly return to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Arms Apart Circular Toe Touch"
     ],
     "loggingMode": ""
   },
@@ -5341,6 +5967,9 @@
       "Keep your knees in line with your toes and your weight in your heels.",
       "Lower until your thighs are parallel to the ground, or as low as you can comfortably go."
     ],
+    "aliases": [
+      "Barbell Full Zercher Squat"
+    ],
     "loggingMode": ""
   },
   {
@@ -5360,6 +5989,10 @@
       "Push your hips back and slide the dumbbells down your legs.",
       "Stop when you feel a stretch along the back of your thighs.",
       "Squeeze your glutes to bring your hips forward and stand tall."
+    ],
+    "aliases": [
+      "Deadlift (Dumbbell)",
+      "Dumbbell Deadlift"
     ],
     "loggingMode": ""
   },
@@ -5382,6 +6015,10 @@
       "Grip the bar with your hands slightly wider than shoulder-width apart.",
       "Unrack the bar and take a step back, maintaining a stable stance."
     ],
+    "aliases": [
+      "Smith Chair Squat",
+      "Smith Front Squat (Clean Grip)"
+    ],
     "loggingMode": ""
   },
   {
@@ -5402,6 +6039,9 @@
       "Position yourself under the barbell, resting it on your upper traps and shoulders.",
       "Grasp the barbell with an overhand grip, slightly wider than shoulder-width apart.",
       "Engage your core and keep your chest up as you unrack the barbell."
+    ],
+    "aliases": [
+      "Hack Squat (Machine)"
     ],
     "loggingMode": ""
   },
@@ -5424,6 +6064,11 @@
       "While in mid-air, quickly bring your feet together.",
       "Land softly on the balls of your feet and immediately drop back into a squat position."
     ],
+    "aliases": [
+      "Backward Jump",
+      "Barbell Squat Jump Step Rear Lunge",
+      "Dumbbell Plyo Squat"
+    ],
     "loggingMode": ""
   },
   {
@@ -5445,6 +6090,9 @@
       "Continue lowering until your thighs are parallel to the ground, or as low as you can comfortably go.",
       "Pause for a moment, then push through your heels to return to the starting position."
     ],
+    "aliases": [
+      "Hack Squat (Barbell)"
+    ],
     "loggingMode": ""
   },
   {
@@ -5464,6 +6112,9 @@
       "Squeeze your glutes hard when your body forms a straight line.",
       "Lower your hips slowly until they nearly touch the floor."
     ],
+    "aliases": [
+      "Hip Thrust (Bodyweight)"
+    ],
     "loggingMode": ""
   },
   {
@@ -5482,6 +6133,9 @@
       "Push through your heels and lift your hips until your body is level.",
       "Squeeze your glutes at the top for a second.",
       "Lower your hips under control without dropping them onto the floor."
+    ],
+    "aliases": [
+      "Hip Thrust (Dumbbell)"
     ],
     "loggingMode": ""
   },
@@ -5582,6 +6236,10 @@
       "Drive your feet into the floor and stand up tall.",
       "Push your hips back to lower the bar to the floor."
     ],
+    "aliases": [
+      "Deadlift (Trap Bar)",
+      "Hex Bar Deadlift"
+    ],
     "loggingMode": ""
   },
   {
@@ -5601,6 +6259,9 @@
       "Squeeze your glutes for a moment at the widest point.",
       "Bring your knees back together slowly."
     ],
+    "aliases": [
+      "Hip Abduction (Machine)"
+    ],
     "loggingMode": ""
   },
   {
@@ -5619,6 +6280,9 @@
       "Push the pad back and up with your working leg.",
       "Squeeze the glute at the end of the push.",
       "Return the pad slowly and do all the reps on that side first."
+    ],
+    "aliases": [
+      "Glute Kickback (Machine)"
     ],
     "loggingMode": ""
   },
@@ -6152,6 +6816,10 @@
       "Push through your heel on every step to use the glutes.",
       "Drop the speed before you step off."
     ],
+    "aliases": [
+      "Stair Machine",
+      "Stairmaster"
+    ],
     "loggingMode": "cardio"
   },
   {
@@ -6171,6 +6839,9 @@
       "Place your toes and the balls of your feet on the footplate, keeping your heels off the edge.",
       "Release the safety handles and push the footplate away from you by extending your knees.",
       "Once your knees are fully extended, slowly lower your heels by flexing your calves."
+    ],
+    "aliases": [
+      "Lever Seated Squat Calf Raise on Leg Press Machine"
     ],
     "loggingMode": ""
   },
@@ -6208,6 +6879,10 @@
       "Raise your heels as high as possible by extending your ankles.",
       "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Standing Calf Raise (Machine)",
+      "Calf Raise (Machine)"
     ],
     "loggingMode": ""
   },
@@ -6264,6 +6939,9 @@
       "Tap the floor lightly without shifting your weight onto it.",
       "Straighten your standing leg to rise back up and switch legs after the set."
     ],
+    "aliases": [
+      "Box Jump Down with One Leg Stabilization"
+    ],
     "loggingMode": ""
   },
   {
@@ -6284,6 +6962,10 @@
       "Pause at the top and squeeze your calf.",
       "Lower your heel slowly below the step and switch legs after the set."
     ],
+    "aliases": [
+      "Dumbbell Seated One Leg Calf Raise - Palm Up",
+      "Dumbbell Seated One Leg Calf Raise - Hammer Grip"
+    ],
     "loggingMode": ""
   },
   {
@@ -6302,6 +6984,9 @@
       "Unlock the bar and let your heels hang off the edge.",
       "Rise up onto your toes as high as you can.",
       "Lower your heels slowly below the step."
+    ],
+    "aliases": [
+      "Smith Reverse Calf Raises"
     ],
     "loggingMode": ""
   },
@@ -6339,6 +7024,9 @@
       "Raise your heel as high as possible, lifting your body up onto your toes.",
       "Pause for a moment at the top, then slowly lower your heel back down below the step.",
       "Repeat for the desired number of repetitions, then switch to the other leg."
+    ],
+    "aliases": [
+      "Smith One Leg Floor Calf Raise"
     ],
     "loggingMode": ""
   },
@@ -6397,6 +7085,9 @@
       "Hop just high enough to clear the rope, landing on the balls of your feet.",
       "Keep a steady rhythm and stay light on your feet."
     ],
+    "aliases": [
+      "Skipping Rope"
+    ],
     "loggingMode": "time",
     "kind": "cardio"
   },
@@ -6434,6 +7125,17 @@
       "Pause for a moment at the top, then slowly lower the barbell back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Reverse Wrist Curl (Barbell)",
+      "Barbell Palms Down Wrist Curl Over a Bench",
+      "Barbell Revers Wrist Curl V. 2",
+      "Barbell Standing Back Wrist Curl",
+      "Smith Standing Back Wrist Curl",
+      "Cable Standing Back Wrist Curl",
+      "Dumbbell Lying Pronation",
+      "Dumbbell Lying Pronation on Floor",
+      "Cable Reverse Wrist Curl"
+    ],
     "loggingMode": ""
   },
   {
@@ -6453,6 +7155,16 @@
       "Pause for a moment at the top, then slowly lower the barbell back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Wrist Curl (Barbell)",
+      "Dumbbell Finger Curls",
+      "Smith Seated Wrist Curl",
+      "Barbell Palms Up Wrist Curl Over a Bench",
+      "Wrist Rollerer",
+      "Cable Wrist Curl",
+      "Dumbbell Lying Supination",
+      "Dumbbell Lying Supination on Floor"
+    ],
     "loggingMode": ""
   },
   {
@@ -6469,6 +7181,9 @@
       "Keeping your arms straight, shrug your shoulders up towards your ears.",
       "Hold the contraction for a moment, then slowly lower your shoulders back down to the starting position.",
       "Repeat for the desired number of repetitions."
+    ],
+    "aliases": [
+      "Shrug (Cable)"
     ],
     "loggingMode": ""
   },
@@ -6506,6 +7221,9 @@
       "Pause for a moment at the top of the movement, then slowly lower your body back down to the starting position.",
       "Repeat for the desired number of repetitions."
     ],
+    "aliases": [
+      "Scapular Pulls"
+    ],
     "loggingMode": ""
   },
   {
@@ -6542,6 +7260,9 @@
       "Keep your hips pressed into the bench at the top.",
       "Lower the dumbbell slowly until your legs are almost straight."
     ],
+    "aliases": [
+      "Dumbbell Lying Femoral"
+    ],
     "loggingMode": ""
   },
   {
@@ -6560,6 +7281,9 @@
       "Straighten that leg and pull it up towards the ceiling.",
       "Stop when you feel a stretch along the back of the thigh and hold.",
       "Lower the leg slowly and switch sides."
+    ],
+    "aliases": [
+      "Single Leg Platform Slide"
     ],
     "loggingMode": "",
     "kind": "stretch"
@@ -6581,6 +7305,9 @@
       "Squeeze your hamstrings at the top without lifting your hips.",
       "Lower the pad slowly until your legs are almost straight."
     ],
+    "aliases": [
+      "Standing Single Leg Curl"
+    ],
     "loggingMode": ""
   },
   {
@@ -6599,6 +7326,10 @@
       "Hold the handles and keep your back against the seat.",
       "Curl your heels down and back as far as they go.",
       "Let your legs straighten slowly against the resistance."
+    ],
+    "aliases": [
+      "Leg Curl (Machine)",
+      "Seated Leg Curl (Machine)"
     ],
     "loggingMode": ""
   },
@@ -6619,6 +7350,9 @@
       "Push your hips back and let the kettlebell slide down your legs.",
       "Stop when you feel a stretch in your hamstrings.",
       "Drive your hips forward to stand back up."
+    ],
+    "aliases": [
+      "Romanian Deadlift (Kettlebell)"
     ],
     "loggingMode": ""
   },
@@ -6762,6 +7496,10 @@
       "Keep your arms relaxed and your back flat the whole way.",
       "Let the bell fall back between your legs and load the next rep."
     ],
+    "aliases": [
+      "Weighted Kneeling Step with Swing",
+      "Dumbbell Clean"
+    ],
     "loggingMode": ""
   },
   {
@@ -6781,6 +7519,9 @@
       "Sit down between your heels, keeping your chest tall and the bell close.",
       "Go as deep as your hips allow without your lower back rounding.",
       "Drive through the floor to stand back up."
+    ],
+    "aliases": [
+      "Goblet Squat (Kettlebell)"
     ],
     "loggingMode": ""
   },
@@ -6899,6 +7640,9 @@
       "Finish with the bell sitting behind your wrist, not in front.",
       "Lower it back to the rack position under control."
     ],
+    "aliases": [
+      "Overhead Press (Kettlebell)"
+    ],
     "loggingMode": ""
   },
   {
@@ -6975,6 +7719,11 @@
       "Walk in a straight line with short, controlled steps.",
       "Do not let your torso lean or the bells swing.",
       "Set them down when your grip starts to give out."
+    ],
+    "aliases": [
+      "Farmers Walk",
+      "Farmers Carry",
+      "Weighted Standing Hand Squeeze"
     ],
     "loggingMode": "time"
   },
@@ -7159,6 +7908,9 @@
       "Keep your upper arms still and pointing up.",
       "Bend your elbows to lower the bar behind your head.",
       "Extend your arms to bring the bar back up."
+    ],
+    "aliases": [
+      "Smith Machine Incline Tricep Extension"
     ],
     "loggingMode": ""
   },
@@ -7660,6 +8412,10 @@
       "Keep your hips level, neither sagging nor piked up.",
       "Breathe steadily and hold for the time you set."
     ],
+    "aliases": [
+      "Front Plank",
+      "Forearm Plank"
+    ],
     "loggingMode": "time"
   },
   {
@@ -7697,6 +8453,10 @@
       "Lift your hips until your body forms a straight line.",
       "Keep your top hip stacked over the bottom one without rolling forward.",
       "Hold, breathing steadily, then switch sides."
+    ],
+    "aliases": [
+      "Side Bridge",
+      "Bodyweight Incline Side Plank"
     ],
     "loggingMode": "time"
   },
@@ -7736,6 +8496,11 @@
       "Let your shoulders stretch while keeping a light brace in your abs.",
       "Hold for the time you set, then step down under control."
     ],
+    "aliases": [
+      "Bar Hang",
+      "Hang",
+      "Back Lever"
+    ],
     "loggingMode": "time"
   },
   {
@@ -7757,6 +8522,12 @@
       "Keep a pace you could hold a conversation at, unless it is an interval day.",
       "Finish with a few minutes of walking."
     ],
+    "aliases": [
+      "Running",
+      "Run",
+      "Jogging",
+      "Jog"
+    ],
     "loggingMode": "cardio"
   },
   {
@@ -7777,6 +8548,12 @@
       "Keep a smooth cadence instead of mashing the pedals.",
       "Shift early on climbs to keep the effort steady."
     ],
+    "aliases": [
+      "Cycling",
+      "Biking",
+      "Bike Ride",
+      "Road Cycling"
+    ],
     "loggingMode": "cardio"
   },
   {
@@ -7794,6 +8571,10 @@
       "Walk tall with your shoulders relaxed and your arms swinging.",
       "Roll through each step from heel to toe.",
       "Pick a pace that raises your breathing without leaving you out of breath."
+    ],
+    "aliases": [
+      "Walking",
+      "Outdoor Walk"
     ],
     "loggingMode": "cardio"
   },
@@ -7815,6 +8596,9 @@
       "Lean slightly into the slope going up and bend your knees going down.",
       "Take short breaks before you are exhausted, not after."
     ],
+    "aliases": [
+      "Hike"
+    ],
     "loggingMode": "cardio"
   },
   {
@@ -7835,6 +8619,10 @@
       "Reach forward on each stroke and pull the water back past your hips.",
       "Breathe to the side in rhythm with your strokes.",
       "Log the total distance and the time you spent swimming."
+    ],
+    "aliases": [
+      "Swim",
+      "Pool Swim"
     ],
     "loggingMode": "cardio"
   },
@@ -8233,6 +9021,10 @@
       "Hold the fully extended position for 1–2 seconds at the top of the movement.",
       "Inhale as you slowly lower the weight back to the starting position over a 2- to 3-second cadence."
     ],
+    "aliases": [
+      "Knee Extension",
+      "Resistance Band Leg Extension"
+    ],
     "loggingMode": ""
   },
   {
@@ -8528,6 +9320,9 @@
       "Keep your chest tall and your front shin close to vertical.",
       "Push through the front heel to stand back up."
     ],
+    "aliases": [
+      "Bulgarian Split Squat (Bodyweight)"
+    ],
     "loggingMode": ""
   },
   {
@@ -8730,6 +9525,9 @@
       "Stop when you feel a stretch along the back of your thighs.",
       "Squeeze your glutes to bring your hips back under you."
     ],
+    "aliases": [
+      "Romanian Deadlift (Bodyweight)"
+    ],
     "loggingMode": ""
   },
   {
@@ -8749,6 +9547,10 @@
       "Reach your hands towards the floor and keep your hips level.",
       "Stop when your torso and back leg are almost parallel to the floor.",
       "Squeeze the glute to stand back up without touching the free foot down."
+    ],
+    "aliases": [
+      "Single Leg Deadlift (Bodyweight)",
+      "Single-Leg Romanian Deadlift (Bodyweight)"
     ],
     "loggingMode": ""
   },
@@ -8810,6 +9612,10 @@
       "Keep your hands ready in front of you in case you drop.",
       "Pull yourself back up to kneeling without bending at the hips."
     ],
+    "aliases": [
+      "Cable Assisted Inverse Leg Curl",
+      "Self Assisted Inverse Leg Curl"
+    ],
     "loggingMode": ""
   },
   {
@@ -8829,6 +9635,11 @@
       "Lean back only slightly so your body stays nearly upright.",
       "Pull your chest towards your hands and squeeze your shoulder blades together.",
       "Straighten your arms slowly to return to the start."
+    ],
+    "aliases": [
+      "Bodyweight Standing Close-grip Row",
+      "Bodyweight Standing Close-grip One Arm Row",
+      "Bodyweight Standing One Arm Row"
     ],
     "loggingMode": ""
   },
@@ -9108,6 +9919,10 @@
       "Stop just short of locking your elbows.",
       "Let the handles come back slowly to your upper chest."
     ],
+    "aliases": [
+      "Incline Chest Press (Machine)",
+      "Lever Incline Chest Press"
+    ],
     "loggingMode": ""
   },
   {
@@ -9164,6 +9979,10 @@
       "Pull the rope towards your chest, lifting your elbows out to the sides at shoulder height.",
       "Squeeze your shoulder blades together at the end, with your hands apart in front of your chest.",
       "Slowly straighten your arms back to the start."
+    ],
+    "aliases": [
+      "Cable Kneeling Rear Delt Row (With Rope)",
+      "Cable Rear Delt Row (Stirrups)"
     ],
     "loggingMode": ""
   },

@@ -1,4 +1,5 @@
 """Import GymMane's pinned Dart catalog and artwork. Pass its checkout and Phosphor Core package paths."""
+import ast
 import json
 import re
 import sys
@@ -69,7 +70,12 @@ def import_catalog(source):
     sport_icons = dictionary("kSportIcons")
     stretches = ids("kStretchIds")
     cardio = ids("kCardioExtras")
+    aliases_source = (source / "lib/catalog/exercise_aliases.dart").read_text()
+    aliases = ast.literal_eval(aliases_source.split(" = ", 1)[1].strip().removesuffix(";"))
     for exercise in exercises:
+        names = dict.fromkeys([*exercise.get("aliases", []), *aliases.get(exercise["name"], [])])
+        if names:
+            exercise["aliases"] = list(names)
         key = exercise["id"]
         exercise["loggingMode"] = modes.get(key, exercise.get("mode", ""))
         if key in stretches:

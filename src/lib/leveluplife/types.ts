@@ -107,11 +107,15 @@ export interface Checkin {
   stress: "low" | "med" | "high";
 }
 
-/** A serialized live workout session in progress. */
+export const SET_KINDS = ["Normal", "Warm-up", "Drop", "Failure", "Rest-pause", "Cluster"] as const;
+
 export interface WorkoutSet {
   exerciseId: string;
   reps?: number;
   weightKg?: number;
+  kind?: (typeof SET_KINDS)[number];
+  rpe?: number;
+  note?: string;
 }
 
 export type SetPerformance = Omit<WorkoutSet, "exerciseId">;
@@ -186,6 +190,8 @@ export interface AppState {
   favoriteExerciseIds: string[];
   gymSchedule: GymSchedule;
   journalNotes: Record<string, string>;
+  muscleTargets?: Record<string, number>;
+  journalEntries?: import("./journal").JournalEntry[];
   /** Adaptive difficulty offset (−1 reduce / 0 baseline / +1 push). */
   adaptiveBoost: -1 | 0 | 1;
   /** Recent completion percentages, used to drive adaptiveBoost. */

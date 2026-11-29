@@ -1,5 +1,5 @@
 import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { MobileFrame, GlassCard, SectionTitle } from "@/components/leveluplife/Shell";
 import { XPBar } from "@/components/leveluplife/XPBar";
@@ -103,6 +103,12 @@ function Home() {
         </div>
         <XPBar pct={progressPct} className="mt-4" />
       </GlassCard>
+
+      <nav aria-label="Health tracking" className="mb-5 grid grid-cols-2 gap-3">
+        <Link to="/gym-studio" className="glass col-span-2 flex items-center justify-between rounded-xl p-4"><span>GymMane training studio</span><ChevronRight size={18} /></Link>
+        <Link to="/nutrition" className="glass flex items-center gap-3 rounded-xl p-4"><Icons.Utensils size={18} />Nutrition</Link>
+        <Link to="/body" className="glass flex items-center gap-3 rounded-xl p-4"><Icons.Ruler size={18} />Body measurements</Link>
+      </nav>
 
       {/* ── Your Day: check-in first, then the adaptive board. ────────── */}
       {!plan || recalibrating ? (

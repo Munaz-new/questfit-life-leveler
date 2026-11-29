@@ -24,7 +24,7 @@ export function repRecords(history: ReturnType<typeof liftHistory>) {
   const records = new Map<number, { set: LoadedSet; date: string }>();
   for (const { date, sets } of history) {
     for (const set of sets) {
-      if (!isLoadedSet(set)) continue;
+      if (set.kind === "Warm-up" || !isLoadedSet(set)) continue;
       const current = records.get(set.reps);
       if (!current || set.weightKg > current.set.weightKg) records.set(set.reps, { set, date });
     }

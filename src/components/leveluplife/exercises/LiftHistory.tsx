@@ -58,6 +58,9 @@ export function LiftHistory({ exerciseId }: { exerciseId: string }) {
                     {sets.map((set, number) => (
                       <li key={number} className="flex flex-wrap gap-x-2">
                         <span>Set {number + 1}</span>
+                        {set.kind && <span>{set.kind}</span>}
+                        {set.rpe !== undefined && <span>RPE {set.rpe} · {10 - set.rpe} RIR</span>}
+                        {set.note && <span className="basis-full break-words">{set.note}</span>}
                         {set.reps !== undefined && <span>{set.reps} reps</span>}
                         {set.weightKg !== undefined && <span>{set.weightKg} kg</span>}
                         {set.reps === undefined && set.weightKg === undefined && (

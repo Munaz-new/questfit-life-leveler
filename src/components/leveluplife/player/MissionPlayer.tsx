@@ -1,4 +1,4 @@
-import type { SetPerformance } from "@/lib/leveluplife/types";
+import { SET_KINDS, type SetPerformance } from "@/lib/leveluplife/types";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useApp } from "@/lib/leveluplife/store";
@@ -334,6 +334,10 @@ function RepsBlock({
 }) {
   const [enteredReps, setEnteredReps] = useState("");
   const [enteredWeight, setEnteredWeight] = useState("");
+  const [kind, setKind] = useState<(typeof SET_KINDS)[number]>("Normal");
+  const [scale, setScale] = useState<"RPE" | "RIR">("RPE");
+  const [rpe, setRpe] = useState<number | undefined>();
+  const [note, setNote] = useState("");
   const reps = Number(enteredReps);
   const weightKg = Number(enteredWeight);
   const validReps = enteredReps === "" || (Number.isInteger(reps) && reps > 0 && reps <= 1000);
@@ -379,13 +383,51 @@ function RepsBlock({
             onChange={(event) => setEnteredWeight(event.target.value)} />
         </label>
       </div>
+      <details className="mt-4 rounded-xl border border-border p-3">
+        <summary className="cursor-pointer text-sm font-semibold">Set type, effort and notes</summary>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <label className="text-xs">Set type
+            <select className="mt-1 w-full rounded-lg border border-border bg-background p-2" value={kind}
+              onChange={(event) => setKind(event.target.value as typeof kind)}>
+              {SET_KINDS.map((value) => <option key={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="text-xs">Effort scale
+            <select className="mt-1 w-full rounded-lg border border-border bg-background p-2" value={scale}
+              onChange={(event) => setScale(event.target.value as typeof scale)}>
+              <option value="RPE">Perceived exertion</option>
+              <option value="RIR">Reps in reserve</option>
+            </select>
+          </label>
+          <label className="text-xs">{scale}
+            <select className="mt-1 w-full rounded-lg border border-border bg-background p-2"
+              value={rpe === undefined ? "" : scale === "RIR" ? 10 - rpe : rpe}
+              onChange={(event) => setRpe(event.target.value === "" ? undefined
+                : scale === "RIR" ? 10 - Number(event.target.value) : Number(event.target.value))}>
+              <option value="">Unrated</option>
+              {Array.from({ length: 19 }, (_, i) => scale === "RPE" ? 1 + i / 2 : i / 2).map((value) =>
+                <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+          <label className="col-span-2 text-xs">Set note
+            <input maxLength={500} className="mt-1 w-full rounded-lg border border-border bg-background p-2"
+              value={note} onChange={(event) => setNote(event.target.value)} />
+          </label>
+        </div>
+      </details>
       <Button
         disabled={!validReps || !validWeight}
         onClick={() => {
           const performance = {
+            kind: kind === "Normal" ? undefined : kind,
+            rpe,
+            note: note.trim() || undefined,
             reps: enteredReps ? reps : undefined,
             weightKg: enteredWeight ? weightKg : undefined,
           };
+          setKind("Normal");
+          setRpe(undefined);
+          setNote("");
           if (isLastSet) onComplete(performance);
           else onLogSet(performance);
         }}

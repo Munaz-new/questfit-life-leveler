@@ -1,3 +1,4 @@
+import { legacyJournalEntries, type JournalEntry } from "./journal";
 import {
   createContext,
   useContext,
@@ -146,7 +147,9 @@ interface Ctx {
   deleteRoutine: (id: string) => void;
   toggleFavoriteExercise: (id: string) => void;
   setGymSchedule: (schedule: GymSchedule) => void;
-  saveJournalNote: (date: string, text: string) => void;
+  setMuscleTarget: (muscle: string, sets: number) => void;
+  saveJournalEntry: (entry: JournalEntry) => void;
+  deleteJournalEntry: (id: string) => void;
   resetAll: () => void;
   xpForNextLevel: number;
   progressPct: number;
@@ -479,13 +482,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
             : [...s.favoriteExerciseIds, id],
         })),
       setGymSchedule: (gymSchedule) => setState((s) => ({ ...s, gymSchedule })),
-      saveJournalNote: (date, text) =>
-        setState((s) => {
-          const journalNotes = { ...s.journalNotes };
-          if (text.trim()) journalNotes[date] = text.trim();
-          else delete journalNotes[date];
-          return { ...s, journalNotes };
-        }),
+      setMuscleTarget: (muscle, sets) => setState(s => ({ ...s, muscleTargets: { ...s.muscleTargets, [muscle]: sets } })),
+      saveJournalEntry: (entry) => setState((s) => {
+        const current = s.journalEntries ?? legacyJournalEntries(s.journalNotes);
+        return { ...s, journalNotes: {}, journalEntries: [...current.filter((note) => note.id !== entry.id), entry] };
+      }),
+      deleteJournalEntry: (id) => setState((s) => ({
+        ...s, journalNotes: {}, journalEntries: (s.journalEntries ?? legacyJournalEntries(s.journalNotes)).filter(note => note.id !== id),
+      })),
       resetAll: () => {
         try {
           localStorage.removeItem(STORAGE_KEY);

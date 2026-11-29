@@ -31,6 +31,14 @@ const GROUPS: { id: CategoryGroup | "all"; label: string }[] = [
   { id: "cardio", label: "Cardio" },
 ];
 
+const equipmentOf = (exercise: (typeof EXERCISES)[number]) =>
+  exercise.gymMane?.equipment.toLowerCase() ?? exercise.equipment;
+const musclesOf = (exercise: (typeof EXERCISES)[number]) =>
+  exercise.gymMane ? [exercise.gymMane.muscle] : exercise.primaryMuscles;
+const equipmentOptions = [...new Set(EXERCISES.map(equipmentOf))].sort();
+const muscleOptions = [...new Set(EXERCISES.flatMap(musclesOf))].sort();
+const levelOptions = [...new Set(EXERCISES.map((exercise) => exercise.difficulty))];
+
 function Library() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/_authenticated/exercises/" });
@@ -47,6 +55,9 @@ function Library() {
   const [library, setLibrary] = useState<"gym" | "levelup" | "all">("gym");
   const [limit, setLimit] = useState(72);
   const favorites = state.favoriteExerciseIds;
+  const [equipment, setEquipment] = useState("");
+  const [muscle, setMuscle] = useState("");
+  const [level, setLevel] = useState("");
 
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
@@ -55,12 +66,15 @@ function Library() {
       if (!favoritesOnly && library === "levelup" && e.gymMane) return false;
       if (favoritesOnly && !favorites.includes(e.id)) return false;
       if (group !== "all" && groupOf(e.category) !== group) return false;
+      if (equipment && equipmentOf(e) !== equipment) return false;
+      if (muscle && !musclesOf(e).includes(muscle)) return false;
+      if (level && e.difficulty !== level) return false;
       if (!term) return true;
       const hay =
         `${e.name} ${e.gymMane?.equipment ?? e.equipment} ${e.gymMane?.aliases.join(" ") ?? ""} ${e.pattern} ${e.primaryMuscles.join(" ")} ${e.secondaryMuscles.join(" ")}`.toLowerCase();
       return hay.includes(term);
     });
-  }, [q, group, favoritesOnly, favorites, library]);
+  }, [q, group, favoritesOnly, favorites, library, equipment, muscle, level]);
 
   const sections = new Map<string, typeof filtered>();
   for (const exercise of [...filtered]
@@ -123,6 +137,11 @@ function Library() {
         ))}
       </div>
 
+      <div className="mb-4 grid grid-cols-3 gap-2">
+        <CatalogFilter label="Muscle" options={muscleOptions} value={muscle} onChange={(value) => { setMuscle(value); setLimit(72); }} />
+        <CatalogFilter label="Equipment" options={equipmentOptions} value={equipment} onChange={(value) => { setEquipment(value); setLimit(72); }} />
+        <CatalogFilter label="Level" options={levelOptions} value={level} onChange={(value) => { setLevel(value); setLimit(72); }} />
+      </div>
       {!favoritesOnly && (
         <div className="mb-4 flex items-center justify-between gap-2 text-sm">
           <label className="text-muted-foreground" htmlFor="exercise-catalog">
@@ -180,5 +199,21 @@ function Library() {
         </button>
       )}
     </MobileFrame>
+  );
+}
+
+
+function CatalogFilter({ label, options, value, onChange }: {
+  label: string; options: string[]; value: string; onChange: (next: string) => void;
+}) {
+  return (
+    <label className="min-w-0 space-y-1 text-xs text-muted-foreground">
+      <span>{label}</span>
+      <select className="w-full rounded-xl border border-border bg-background p-2 capitalize text-foreground"
+        value={value} onChange={(event) => onChange(event.target.value)}>
+        <option value="">Any</option>
+        {options.map((option) => <option key={option} value={option}>{option.replaceAll("_", " ")}</option>)}
+      </select>
+    </label>
   );
 }

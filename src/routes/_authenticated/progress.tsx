@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { MobileFrame, GlassCard, SectionTitle } from "@/components/leveluplife/Shell";
 import { GymProgress } from "@/components/leveluplife/GymProgress";
+import { StrengthTrends } from "@/components/leveluplife/StrengthTrends";
 import { WorkoutHistory } from "@/components/leveluplife/WorkoutHistory";
 import { XPBar } from "@/components/leveluplife/XPBar";
 import { useApp } from "@/lib/leveluplife/store";
@@ -77,6 +78,7 @@ function ProgressPage() {
 
 
 
+      <StrengthTrends sessions={state.workoutHistory} />
       <WorkoutHistory sessions={state.workoutHistory} />
 
       {/* Stats */}
