@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { MobileFrame, GlassCard, SectionTitle } from "@/components/leveluplife/Shell";
-import { gymManeArtUrl } from "@/lib/leveluplife/exercises/gymmaneArt";
 import { LiftHistory } from "@/components/leveluplife/exercises/LiftHistory";
 import { ExerciseArt } from "@/components/leveluplife/exercises/ExerciseArt";
 import { BreathingPattern } from "@/components/leveluplife/exercises/BreathingPattern";
@@ -91,8 +90,6 @@ function Detail() {
         </div>
       </GlassCard>
 
-      {!gymManeArtUrl(ex.id) && <div className="mb-5"><ExerciseArt exercise={ex} showInstructions /></div>}
-      {gymManeArtUrl(ex.id) && (
         <Section icon={<ListChecks className="h-4 w-4" />} title="How to do it">
         <ol className="space-y-2 text-sm">
           {ex.instructions.map((step, i) => (
@@ -103,7 +100,6 @@ function Detail() {
           ))}
         </ol>
       </Section>
-      )}
 
       <SectionTitle>Target muscles</SectionTitle>
       <GlassCard className="mb-5">

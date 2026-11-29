@@ -20,7 +20,6 @@ const slugs: Partial<Record<string, string>> = {
   "core-birddog": "bird-dog",
   "core-plank": "plank",
   "core-side": "side-plank",
-  "mob-hams": "towel-hamstring-curl",
   "mob-hip": "kneeling-hip-flexor-stretch",
   "mob-catcow": "cat-cow-stretch",
   "rec-doorway-pec": "doorway-chest-stretch",
