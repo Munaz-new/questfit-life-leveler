@@ -34,11 +34,7 @@ const GROUPS: { id: CategoryGroup | "all"; label: string }[] = [
 const equipmentOf = (exercise: (typeof EXERCISES)[number]) =>
   exercise.gymMane?.equipment.toLowerCase() ?? exercise.equipment;
 const musclesOf = (exercise: (typeof EXERCISES)[number]) =>
-  exercise.gymMane ? [exercise.gymMane.muscle] : exercise.primaryMuscles;
-const equipmentOptions = [...new Set(EXERCISES.map(equipmentOf))].sort();
-const muscleOptions = [...new Set(EXERCISES.flatMap(musclesOf))].sort();
-const levelOptions = [...new Set(EXERCISES.map((exercise) => exercise.difficulty))];
-
+  [...exercise.primaryMuscles, ...exercise.secondaryMuscles, ...(exercise.gymMane ? [exercise.gymMane.muscle] : [])].filter(Boolean);
 function Library() {
   const navigate = useNavigate();
   const search = useSearch({ from: "/_authenticated/exercises/" });
@@ -52,19 +48,26 @@ function Library() {
   const [group, setGroup] = useState<CategoryGroup | "all">(search.group ?? "all");
 
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [library, setLibrary] = useState<"gym" | "levelup" | "all">("gym");
+  const [library, setLibrary] = useState<"gym" | "levelup" | "all">("all");
   const [limit, setLimit] = useState(72);
   const favorites = state.favoriteExerciseIds;
   const [equipment, setEquipment] = useState("");
   const [muscle, setMuscle] = useState("");
   const [level, setLevel] = useState("");
 
+  const catalog = useMemo(() => EXERCISES.filter(e =>
+    favoritesOnly ? favorites.includes(e.id) :
+    library === "all" || (library === "gym") === Boolean(e.gymMane)
+  ), [library, favoritesOnly, favorites]);
+  const equipmentOptions = [...new Set(catalog.map(equipmentOf))].sort();
+  const muscleOptions = [...new Set(catalog.flatMap(musclesOf))].sort();
+  const levelOptions = [...new Set(catalog.map(e => e.difficulty))].sort();
+  function clearFilters() {
+    setQ(""); setEquipment(""); setMuscle(""); setLevel(""); setGroup("all"); setLimit(72);
+  }
   const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return EXERCISES.filter((e) => {
-      if (!favoritesOnly && library === "gym" && !e.gymMane) return false;
-      if (!favoritesOnly && library === "levelup" && e.gymMane) return false;
-      if (favoritesOnly && !favorites.includes(e.id)) return false;
+    const term = q.trim().toLowerCase().replaceAll("_", " ");
+    return catalog.filter((e) => {
       if (group !== "all" && groupOf(e.category) !== group) return false;
       if (equipment && equipmentOf(e) !== equipment) return false;
       if (muscle && !musclesOf(e).includes(muscle)) return false;
@@ -72,9 +75,9 @@ function Library() {
       if (!term) return true;
       const hay =
         `${e.name} ${e.gymMane?.equipment ?? e.equipment} ${e.gymMane?.aliases.join(" ") ?? ""} ${e.pattern} ${e.primaryMuscles.join(" ")} ${e.secondaryMuscles.join(" ")}`.toLowerCase();
-      return hay.includes(term);
+      return hay.replaceAll("_", " ").includes(term) || e.gymMane?.muscle.includes(term);
     });
-  }, [q, group, favoritesOnly, favorites, library, equipment, muscle, level]);
+  }, [q, group, catalog, equipment, muscle, level]);
 
   const sections = new Map<string, typeof filtered>();
   for (const exercise of [...filtered]
@@ -116,7 +119,7 @@ function Library() {
         <button
           type="button"
           aria-pressed={favoritesOnly}
-          onClick={() => setFavoritesOnly(!favoritesOnly)}
+          onClick={() => { clearFilters(); setFavoritesOnly(!favoritesOnly); }}
           className={`glass inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-1.5 text-xs ${favoritesOnly ? "text-[var(--cyan-glow)]" : "text-muted-foreground"}`}
         >
           <Star className="h-3.5 w-3.5" fill={favoritesOnly ? "currentColor" : "none"} />
@@ -152,6 +155,7 @@ function Library() {
             className="rounded-lg border border-border bg-background p-2"
             value={library}
             onChange={(event) => {
+              clearFilters();
               setLibrary(event.target.value as typeof library);
               setLimit(72);
             }}
@@ -167,7 +171,7 @@ function Library() {
         <p className="py-8 text-center text-sm text-muted-foreground">
           {favoritesOnly && favorites.length === 0
             ? "Star an exercise to find it here."
-            : "No exercises match these filters."}
+            : <>No exercises match these filters. <button className="underline" onClick={() => { clearFilters(); setLibrary("all"); setFavoritesOnly(false); }}>Browse all exercises</button></>}
         </p>
       ) : (
         <div className="space-y-5">
