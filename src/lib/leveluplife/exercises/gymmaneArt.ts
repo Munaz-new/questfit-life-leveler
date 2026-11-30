@@ -27,6 +27,7 @@ const slugs: Partial<Record<string, string>> = {
 };
 
 export function gymManeArtUrl(id: string, animated = true) {
+  if (id === "mob-thoracic") return "/exercise-guides/thoracic-opener.svg";
   const entry = GYM_EXERCISES_BY_ID.get(id)?.gymMane;
   if (entry?.icon && !entry.art) return `/gymmane/icons/${entry.icon}.svg`;
   const slug = entry?.art || slugs[id];
