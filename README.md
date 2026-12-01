@@ -12,6 +12,12 @@ LevelUp Life is a mobile-first fitness web app that combines adaptive home worko
 
 The [Android source](android/) and [iPhone Xcode project](ios/) are included for developers. The iPhone project requires Xcode on a Mac and Apple signing for device distribution.
 
+## Exercise guide previews
+
+![Four QuestFit mobility guides showing neck rotation, a wrist stretch, a shoulder pass-through, and a knee moving forward over a planted heel.](docs/mobility-guides.png)
+
+These four guides animate in the exercise library and workout player. Android 1.2 includes them for offline use.
+
 ## Features
 
 - **Lifestyle onboarding** — collect fitness goals, routine, equipment, and motivation preferences.
