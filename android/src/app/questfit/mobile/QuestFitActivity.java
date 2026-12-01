@@ -7,6 +7,9 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.*;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URLConnection;
 
 public final class QuestFitActivity extends Activity {
     private static final String HOST = "questfit-life-leveler.vercel.app";
@@ -25,6 +28,31 @@ public final class QuestFitActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         page.setWebViewClient(new WebViewClient() {
+            @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri url = request.getUrl();
+                if (!"GET".equals(request.getMethod()) || !"https".equals(url.getScheme())) return null;
+                if ("fonts.googleapis.com".equals(url.getHost()) && "/css2".equals(url.getPath())) {
+                    return new WebResourceResponse("text/css", "UTF-8", new ByteArrayInputStream(new byte[0]));
+                }
+                if (!HOST.equals(url.getAuthority())) return null;
+                String path = url.getEncodedPath();
+                if (path == null || path.contains("..") || path.contains("%")) return null;
+                if (request.isForMainFrame() && "/".equals(path) && url.getQuery() == null) {
+                    path = "/launch.html";
+                } else if (!(path.startsWith("/assets/") || path.startsWith("/gymmane/exercises/"))) {
+                    return null;
+                }
+                String type = URLConnection.guessContentTypeFromName(path);
+                if (path.endsWith(".js")) type = "application/javascript";
+                if (path.endsWith(".css")) type = "text/css";
+                if (path.endsWith(".svg")) type = "image/svg+xml";
+                if (path.endsWith(".webp")) type = "image/webp";
+                try {
+                    return new WebResourceResponse(type, null, getAssets().open(path.substring(1)));
+                } catch (IOException missing) {
+                    return null;
+                }
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
                 if ("https".equals(url.getScheme()) && HOST.equals(url.getHost())) return false;

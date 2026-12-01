@@ -6,7 +6,7 @@ LevelUp Life is a mobile-first fitness web app that combines adaptive home worko
 
 ## Install QuestFit on your phone
 
-**Android 7 or newer.** [Download the signed QuestFit 1.0 APK](https://raw.githubusercontent.com/Munaz-new/questfit-life-leveler/main/downloads/QuestFit-1.0.apk) on your phone. Open the downloaded file and tap **Install**. If Android asks, allow your browser or file manager to install this app. QuestFit opens the live training site and needs an internet connection. Guest progress is stored separately from your browser.
+**Android 7 or newer.** [Download the signed QuestFit 1.1 APK](https://raw.githubusercontent.com/Munaz-new/questfit-life-leveler/main/downloads/QuestFit-1.1.apk) on your phone. Open the downloaded file and tap **Install**. If Android asks, allow your browser or file manager to install this app. The training interface opens from the APK. Online features and additional exercise media use the internet. Install this version over 1.0 to keep your guest progress. Guest progress is stored separately from your browser.
 
 **iPhone.** Open [QuestFit](https://questfit-life-leveler.vercel.app/) in Safari. Tap **Share → Add to Home Screen**, enter **QuestFit**, and tap **Add**. If Safari offers **Open as Web App**, enable it before adding. Launch QuestFit from its Home Screen icon.
 
