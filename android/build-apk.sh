@@ -18,6 +18,7 @@ for attempt in {1..100}; do
 done
 curl -fsS "${url:?Local build server did not start}/" -o "$tmp/web/launch.html"
 cp -R .output/public/assets "$tmp/web/"
+cp -R public/exercise-guides "$tmp/web/"
 cp public/gymmane/exercises/{deadlift,goblet-squat,bench-press}.svg "$tmp/web/gymmane/exercises/"
 aapt2 compile --dir android/res -o "$tmp/resources.zip"
 aapt2 link -I "$ANDROID_JAR" --manifest android/AndroidManifest.xml -A "$tmp/web" -o "$tmp/base.apk" "$tmp/resources.zip"
@@ -26,6 +27,6 @@ jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 d8 --min-api 24 --lib "$ANDROID_JAR" --output "$tmp/dex" "$tmp/classes.jar"
 (cd "$tmp/dex" && zip -q "$tmp/base.apk" classes.dex)
 zipalign -f 4 "$tmp/base.apk" "$tmp/aligned.apk"
-apk=downloads/QuestFit-1.1.apk
+apk=downloads/QuestFit-1.2.apk
 apksigner sign --v4-signing-enabled false --ks "$SIGNING_KEY" --ks-pass "file:$SIGNING_PASSWORD_FILE" --out "$apk" "$tmp/aligned.apk"
 apksigner verify "$apk"
