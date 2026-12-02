@@ -85,7 +85,7 @@ def import_catalog(source):
         if key in sport_icons:
             exercise["icon"] = re.sub(r"[A-Z]", lambda match: "-" + match[0].lower(), sport_icons[key])
     assert len(exercises) == len({exercise["id"] for exercise in exercises})
-    return exercises
+    return [exercise for exercise in exercises if exercise["id"] != "assisted-squat"]
 
 
 def svg(frames):

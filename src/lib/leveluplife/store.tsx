@@ -1,3 +1,4 @@
+import { exerciseById } from "./exercises/library";
 import { legacyJournalEntries, type JournalEntry } from "./journal";
 import {
   createContext,
@@ -73,6 +74,23 @@ function xpCurve(level: number) {
 
 function flattenSession(s: Session): string[] {
   return [...s.warmup, ...s.main, ...s.cooldown].map((m) => m.id);
+}
+
+function restoreActiveSession(active: ActiveSessionState | null | undefined): ActiveSessionState | null {
+  if (!active) return null;
+  const available = (id: string) => Boolean(exerciseById(id));
+  if (active.order.every(available)) return active;
+  const order = active.order.filter(available);
+  const cursor = active.order.slice(0, active.cursor).filter(available).length;
+  if (cursor >= order.length) return null;
+  const currentAvailable = available(active.order[active.cursor]);
+  const session = { ...active.session };
+  for (const phase of ["warmup", "main", "cooldown"] as const) {
+    session[phase] = session[phase].filter(move => available(move.id));
+  }
+  return { ...active, session, order, cursor,
+    currentSet: currentAvailable ? active.currentSet : 1,
+    inRest: currentAvailable && active.inRest };
 }
 
 function addXp(xp: number, level: number, gain: number): { xp: number; level: number } {
@@ -169,6 +187,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState({
           ...initialState,
           ...parsed,
+          activeSession: restoreActiveSession(parsed.activeSession),
+          favoriteExerciseIds: (parsed.favoriteExerciseIds ?? []).filter(id => exerciseById(id)),
+          routines: (parsed.routines ?? []).map(routine => ({
+            ...routine, exercises: routine.exercises.filter(move => exerciseById(move.id)),
+          })),
           workoutHistory: parsed.workoutHistory ?? (parsed.lastSummary ? [parsed.lastSummary] : []),
         });
       }

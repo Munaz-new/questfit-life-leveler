@@ -34,9 +34,3 @@ by GymMane, with a fill-color adaptation. See the
 [Phosphor MIT license](./PHOSPHOR-LICENSE.txt).
 
 The embedded browser studio is the official [GymMane v2.5.0 web release](https://github.com/InlitX/GymMane/tree/v2.5.0), with a QuestFit base path and profile-specific browser storage. Its license, additional terms and asset credits are included in /gym-client/. The food photos and tables in QuestFit’s nutrition screen also come from that release.
-
-The 17 QuestFit movement guides in `../exercise-guides/` are adaptations of
-the credited GymMane exercise artwork, including the jumping jack, bodyweight
-squat, wall calf stretch, butterfly stretch and glute bridge. QuestFit
-reposed and animated the figures for its own exercises. These guides and
-their README preview are licensed under CC BY-SA 4.0.

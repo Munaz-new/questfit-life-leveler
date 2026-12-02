@@ -43,8 +43,8 @@ export function defaultQuestsFor(p: UserProfile): Quest[] {
   if (p.stress >= 4 || p.energy <= 2) {
     base.push({
       id: "breath",
-      title: "Box breathing",
-      subtitle: "4-4-4-4 · 2 minutes",
+      title: "Quiet break",
+      subtitle: "Step away from your screen for 2 minutes",
       xp: 10,
       icon: "Wind",
       done: false,

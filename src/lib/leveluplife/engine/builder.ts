@@ -16,8 +16,8 @@ export interface Session {
   cooldown: Move[];
 }
 
-const WARMUP_IDS = ["mob-catcow", "mob-thoracic", "mob-hip"];
-const COOLDOWN_IDS = ["mob-hams", "mob-neck"];
+const WARMUP_IDS = ["mob-catcow", "mob-hip"];
+const COOLDOWN_IDS = ["rec-doorway-pec", "rec-childs-pose"];
 
 function rankAndPick(
   candidates: Move[],

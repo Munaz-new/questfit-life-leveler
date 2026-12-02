@@ -28,10 +28,7 @@ const slugs: Partial<Record<string, string>> = {
   "rec-childs-pose": "childs-pose",
 };
 
-const localGuides = new Set(["cardio-march", "hinge-drill", "mob-ankle", "mob-hams", "mob-neck", "mob-shoulder", "mob-thoracic", "mob-wrist", "rec-box-breath", "rec-chin-tuck", "rec-eye-rest", "rec-figure4", "rec-glute-activation", "rec-thoracic-rotation", "rec-wall-angels", "squat-assisted", "squat-chair"]);
-
 export function gymManeArtUrl(id: string, animated = true) {
-  if (localGuides.has(id)) return `/exercise-guides/${id === "mob-thoracic" ? "thoracic-opener" : id}.svg`;
   const entry = GYM_EXERCISES_BY_ID.get(id)?.gymMane;
   if (entry?.icon && !entry.art) return `/gymmane/icons/${entry.icon}.svg`;
   const slug = entry?.art || slugs[id];

@@ -6,17 +6,11 @@ LevelUp Life is a mobile-first fitness web app that combines adaptive home worko
 
 ## Install QuestFit on your phone
 
-**Android 7 or newer.** [Download the signed QuestFit 1.3 APK](https://raw.githubusercontent.com/Munaz-new/questfit-life-leveler/main/downloads/QuestFit-1.3.apk) on your phone. Open the downloaded file and tap **Install**. If Android asks, allow your browser or file manager to install this app. The training interface opens from the APK. Online features and additional exercise media use the internet. Install this version over your existing installation to keep your guest progress. Guest progress is stored separately from your browser.
+**Android 7 or newer.** [Download the signed QuestFit 1.4 APK](https://raw.githubusercontent.com/Munaz-new/questfit-life-leveler/main/downloads/QuestFit-1.4.apk) on your phone. Open the downloaded file and tap **Install**. If Android asks, allow your browser or file manager to install this app. The training interface opens from the APK. Online features and additional exercise media use the internet. Install this version over your existing installation to keep your guest progress. Guest progress is stored separately from your browser.
 
 **iPhone.** Open [QuestFit](https://questfit-life-leveler.vercel.app/) in Safari. Tap **Share → Add to Home Screen**, enter **QuestFit**, and tap **Add**. If Safari offers **Open as Web App**, enable it before adding. Launch QuestFit from its Home Screen icon.
 
 The [Android source](android/) and [iPhone Xcode project](ios/) are included for developers. The iPhone project requires Xcode on a Mac and Apple signing for device distribution.
-
-## Exercise guide previews
-
-![Four animated QuestFit mobility guides showing neck rotation, a wrist stretch, a shoulder pass-through, and a knee moving forward over a planted heel.](docs/mobility-guides.gif)
-
-These four guides animate in the exercise library and workout player. Android 1.3 includes all 17 QuestFit guides and 394 GymMane exercise illustrations for offline use.
 
 ## Features
 

@@ -39,7 +39,7 @@ public final class QuestFitActivity extends Activity {
                 if (path == null || path.contains("..") || path.contains("%")) return null;
                 if (request.isForMainFrame() && "/".equals(path) && url.getQuery() == null) {
                     path = "/launch.html";
-                } else if (!(path.startsWith("/assets/") || path.startsWith("/exercise-guides/") || path.startsWith("/gymmane/exercises/"))) {
+                } else if (!(path.startsWith("/assets/") || path.startsWith("/gymmane/exercises/"))) {
                     return null;
                 }
                 String type = URLConnection.guessContentTypeFromName(path);
