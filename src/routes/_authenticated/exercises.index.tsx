@@ -5,7 +5,7 @@ import { ExerciseCard } from "@/components/leveluplife/exercises/ExerciseCard";
 import { useApp } from "@/lib/leveluplife/store";
 import { EXERCISES } from "@/lib/leveluplife/exercises/library";
 import { groupOf, type CategoryGroup } from "@/lib/leveluplife/exercises/types";
-import { Search, Star, X } from "lucide-react";
+import { Search, SlidersHorizontal, Star, X } from "lucide-react";
 
 interface Search$ {
   group?: CategoryGroup;
@@ -55,6 +55,9 @@ function Library() {
   const [muscle, setMuscle] = useState("");
   const [level, setLevel] = useState("");
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const activeFilterCount = [muscle, equipment, level].filter(Boolean).length;
+
   const catalog = useMemo(() => EXERCISES.filter(e =>
     favoritesOnly ? favorites.includes(e.id) :
     library === "all" || (library === "gym") === Boolean(e.gymMane)
@@ -96,9 +99,11 @@ function Library() {
         <h1 className="mt-1 font-display text-3xl font-bold leading-tight">Exercises</h1>
       </header>
 
-      <div className="glass mb-4 flex items-center gap-2 rounded-2xl px-3 py-2">
+      <div className="library-search glass mb-4 flex items-center gap-2 rounded-2xl px-3 py-2">
         <Search className="h-4 w-4 text-muted-foreground" />
         <input
+          enterKeyHint="search"
+          onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }}
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -109,13 +114,13 @@ function Library() {
           className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
         />
         {q && (
-          <button onClick={() => setQ("")} aria-label="Clear">
+          <button onClick={() => setQ("")} aria-label="Clear search">
             <X className="h-4 w-4 text-muted-foreground" />
           </button>
         )}
       </div>
 
-      <div className="mb-5 flex gap-2 overflow-x-auto no-scrollbar">
+      <div className="library-groups mb-5 flex gap-2 overflow-x-auto no-scrollbar">
         <button
           type="button"
           aria-pressed={favoritesOnly}
@@ -128,6 +133,7 @@ function Library() {
         {GROUPS.map((g) => (
           <button
             key={g.id}
+            aria-pressed={group === g.id}
             onClick={() => setGroup(g.id)}
             className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
               group === g.id
@@ -140,7 +146,12 @@ function Library() {
         ))}
       </div>
 
-      <div className="mb-4 grid grid-cols-3 gap-2">
+      <button className="library-filter-toggle glass" type="button" aria-expanded={filtersOpen}
+        aria-controls="library-filters" onClick={() => setFiltersOpen(open => !open)}>
+        <SlidersHorizontal size={18} aria-hidden="true" />
+        Filters{activeFilterCount > 0 && <> ({activeFilterCount})</>}
+      </button>
+      <div id="library-filters" data-open={filtersOpen} className="mb-4 grid grid-cols-3 gap-2">
         <CatalogFilter label="Muscle" options={muscleOptions} value={muscle} onChange={(value) => { setMuscle(value); setLimit(72); }} />
         <CatalogFilter label="Equipment" options={equipmentOptions} value={equipment} onChange={(value) => { setEquipment(value); setLimit(72); }} />
         <CatalogFilter label="Level" options={levelOptions} value={level} onChange={(value) => { setLevel(value); setLimit(72); }} />

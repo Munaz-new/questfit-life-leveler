@@ -72,7 +72,7 @@ export function MissionPlayer() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col px-5 pb-6 pt-5">
+    <div className="mission-player relative flex min-h-screen flex-col px-5 pb-6 pt-5">
       <Header
         block={block}
         cursor={a.cursor}
@@ -505,7 +505,7 @@ function TimedBlock({
       <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/5">
         <div className="h-full bg-gradient-primary transition-[width] duration-1000" style={{ width: `${pct}%` }} />
       </div>
-      <div className="mt-4 grid grid-cols-3 gap-2">
+      <div className="timer-actions mt-4 grid grid-cols-3 gap-2">
         <Button
           onClick={() => setRunning((r) => !r)}
           className="h-12 rounded-2xl bg-gradient-primary font-semibold text-[var(--primary-foreground)] shadow-glow"

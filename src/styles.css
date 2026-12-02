@@ -504,3 +504,85 @@ body:has(.quest-shell) { background:#111215 }
   .quest-shell .quest-nav>div { background:transparent }
 }
 @media(max-width:759px) { .session-cover-copy h1 em { display:inline } }
+
+.library-filter-toggle { display: none; }
+
+@media (max-width: 759px) {
+  .quest-shell { min-height: 100dvh; }
+  .quest-shell > main { min-width: 0; padding-inline: clamp(12px, 4vw, 20px); }
+  .quest-shell:has(> .quest-nav) > main { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .quest-shell .quest-nav {
+    bottom: 0;
+    width: 100%;
+    max-width: none;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--studio-panel);
+    border-top: 1px solid var(--studio-line);
+  }
+  .quest-shell .quest-nav > div { padding: 4px 6px; border: 0; border-radius: 0; box-shadow: none; }
+  .quest-nav a { min-width: 0; min-height: 52px; padding-block: 4px; gap: 2px; justify-content: center; }
+  .quest-nav a > div { width: 26px; height: 24px; }
+  .quest-nav a > span { font-size: .7rem; letter-spacing: normal; }
+  .library-search { min-height: 48px; padding-block: 0; }
+  .library-search:focus-within { outline: 2px solid var(--primary); }
+  .library-search input { min-width: 0; min-height: 44px; font-size: 1rem; }
+  .library-search button { display: grid; min-width: 44px; min-height: 44px; place-items: center; }
+  .library-groups { margin-bottom: 12px; }
+  .library-groups button, .session-options button { min-height: 44px; }
+  .library-filter-toggle {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 44px;
+    padding-inline: 14px; margin-bottom: 12px; border-radius: 12px;
+  }
+  #library-filters[data-open=false] { display: none; }
+  #library-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #library-filters label:first-child { grid-column: 1 / -1; }
+  #library-filters select, #exercise-catalog { min-height: 44px; font-size: 1rem; }
+  .mission-player { min-height: auto; padding: 0; }
+  .mission-player button { min-height: 44px; }
+  .mission-player button[aria-label] { min-width: 44px; }
+}
+@media (max-width: 440px) {
+  .timer-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .timer-actions > button:first-child { grid-column: 1 / -1; }
+}
+
+.training-feature {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #11191e;
+  color: white;
+  min-height: clamp(245px, 35vw, 355px);
+  display: flex;
+  align-items: flex-end;
+}
+.training-feature img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 72%;
+  object-fit: cover;
+  filter: grayscale(1);
+  z-index: -2;
+}
+.training-feature::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #10171c 6%, #10171cf0 32%, #10171c11 90%);
+  z-index: -1;
+}
+.training-feature-copy { padding: clamp(22px, 4vw, 46px); max-width: 34rem; }
+.training-feature-copy h2 { font: 750 clamp(2.25rem, 5vw, 4rem)/1.02 system-ui,sans-serif; letter-spacing: -.055em; text-wrap: balance; }
+.training-feature-copy p { max-width: 29ch; margin: 12px 0 20px; line-height: 1.45; color: #f0f3f4; }
+.training-start { display: inline-flex; align-items: center; gap: 16px; min-height: 46px; padding: 8px 18px; border-radius: 12px; background: white; color: #11191e; font-weight: 700; }
+.training-shortcuts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 10px 0 20px; }
+.training-shortcuts a { display: flex; align-items: center; gap: 8px; padding: 12px; min-height: 58px; border: 1px solid var(--studio-line); border-radius: 14px; background: var(--card); font-weight: 600; line-height: 1.2; }
+.training-shortcuts svg { width: 18px; flex-shrink: 0; color: var(--primary); }
+.training-shortcuts svg:last-child { margin-left: auto; width: 14px; }
+@media(max-width: 550px) {
+  .training-feature img { width: 100%; object-position: center 42%; }
+  .training-feature::before { background: linear-gradient(0deg,#0c1318 2%,#0c1318e3 30%,#0c131859 70%,transparent); }
+  .training-feature { min-height: 315px; }
+}

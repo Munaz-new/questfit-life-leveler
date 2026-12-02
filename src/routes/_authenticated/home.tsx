@@ -1,3 +1,4 @@
+import trainingPhoto from "@/assets/exercise-library/push_bw/step-0.webp";
 import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -85,6 +86,21 @@ function Home() {
           <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{lex.streak}</span>
         </div>
       </header>
+
+      <section className="training-feature" aria-labelledby="training-heading">
+        <img src={trainingPhoto} alt="" fetchPriority="high" />
+        <div className="training-feature-copy">
+          <h2 id="training-heading">{state.activeSession ? "Your workout is ready to resume." : "Today’s workout"}</h2>
+          <p>{state.activeSession ? "Continue from your current exercise." : "Build a session around your time, energy and equipment."}</p>
+          <Link to={state.activeSession ? "/workout/play" : "/workout"} className="training-start">
+            {state.activeSession ? "Resume workout" : "Plan my workout"} <Icons.ArrowRight size={18} />
+          </Link>
+        </div>
+      </section>
+      <nav className="training-shortcuts" aria-label="Explore training">
+        <Link to="/exercises"><Icons.BookOpen /><span>Exercise library</span><ChevronRight /></Link>
+        <Link to="/workout/routines"><Icons.ListChecks /><span>My routines</span><ChevronRight /></Link>
+      </nav>
 
       <GlassCard glow className="mb-5 overflow-hidden">
         <div className="flex items-end justify-between">
