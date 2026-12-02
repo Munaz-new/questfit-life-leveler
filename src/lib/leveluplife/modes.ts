@@ -1,3 +1,4 @@
+import { hunterProgress } from "./hunterRanks";
 import type { CSSProperties } from "react";
 import type { MotivationStyle, UserProfile } from "./types";
 
@@ -115,7 +116,7 @@ export const MODES: Record<MotivationStyle, ModeTheme> = {
       workout: "Quest",
       xp: "XP",
       level: "Hunter Rank",
-      levelShort: (n) => `Rank ${["E", "D", "C", "B", "A", "S"][Math.min(5, n - 1)] ?? "S"}`,
+      levelShort: (n) => `Rank ${hunterProgress(n).rank}`,
       streak: "Streak",
       completed: "Quest Cleared",
       progress: "Ascension",

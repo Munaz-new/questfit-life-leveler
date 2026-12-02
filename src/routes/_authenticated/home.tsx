@@ -1,3 +1,4 @@
+import { hunterProgress } from "@/lib/leveluplife/hunterRanks";
 import trainingPhoto from "@/assets/exercise-library/push_bw/step-0.webp";
 import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -56,6 +57,7 @@ function Home() {
   }, [state.onboarded, navigate]);
 
   const mode = modeFor(state.profile);
+  const nextPromotion = hunterProgress(state.level).next;
   const lex = mode.lexicon;
   const name = state.profile?.displayName ?? "you";
   const doneCount = state.quests.filter((q) => q.done).length;
@@ -117,6 +119,11 @@ function Home() {
             </p>
           </div>
         </div>
+        {mode.id === "hunter" && (
+          <p className="mt-3 text-sm text-muted-foreground">
+            Level {state.level} · {nextPromotion ? `Next: Rank ${nextPromotion.rank} at level ${nextPromotion.level}` : "Highest Hunter rank"}
+          </p>
+        )}
         <XPBar pct={progressPct} className="mt-4" />
       </GlassCard>
 
