@@ -11,6 +11,8 @@ import { accountSignInAvailable, setGuestMode } from "@/lib/leveluplife/guest";
 import { Activity, ArrowRight, ChevronLeft, ChevronRight, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
+  validateSearch: (search: Record<string, unknown>): { from?: "mirror" } =>
+    search.from === "mirror" ? { from: "mirror" } : {},
   head: () => ({ meta: [{ title: "Training studio — QuestFit" }] }),
   component: Auth,
 });
@@ -23,7 +25,10 @@ const movements = [
 
 function Auth() {
   const navigate = useNavigate();
-  const { state } = useApp();
+  const { state, hydrated } = useApp();
+  const { from } = Route.useSearch();
+  const accountDestination = from === "mirror" ? "/progress-mirror" : state.onboarded ? "/home" : "/onboarding";
+  const callback = () => new URL(from === "mirror" ? "/auth?from=mirror" : "/auth", window.location.origin).href;
   const [mode, setMode] = useState<"intro" | "email">("intro");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,9 +40,9 @@ function Auth() {
   const next = () => navigate({ to: state.onboarded ? "/home" : "/onboarding" });
 
   useEffect(() => {
-    if (!accountSignInAvailable) return;
+    if (!accountSignInAvailable || !hydrated) return;
     let active = true;
-    const destination = state.onboarded ? "/home" : "/onboarding";
+    const destination = accountDestination;
     supabase.auth
       .getSession()
       .then(({ data }) => {
@@ -57,12 +62,12 @@ function Auth() {
       active = false;
       data.subscription.unsubscribe();
     };
-  }, [navigate, state.onboarded]);
+  }, [navigate, accountDestination, hydrated]);
 
   async function google() {
     setLoading(true);
     try {
-      const r = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: `${window.location.origin}/auth` } });
+      const r = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: callback() } });
       if (r.error) toast.error("Google sign-in failed");
     } catch {
       toast.error("Google sign-in failed");
@@ -79,7 +84,7 @@ function Auth() {
         ? supabase.auth.signUp({
             email,
             password,
-            options: { emailRedirectTo: new URL("/auth", window.location.origin).href },
+            options: { emailRedirectTo: callback() },
           })
         : supabase.auth.signInWithPassword({ email, password }));
       if (error) return toast.error(error.message);
@@ -144,6 +149,7 @@ function Auth() {
             </div>
           )}
           </div>
+          {from === "mirror" && <p role="status">{accountSignInAvailable ? "Sign in to open your private Progress Mirror." : "Account sign-in is currently unavailable. You can still train as a guest."}</p>}
           <small>Guest progress is saved on this device.</small>
         </section>
         <section className="movement-card" aria-label="Exercise library preview">

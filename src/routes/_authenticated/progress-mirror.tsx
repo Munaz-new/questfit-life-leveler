@@ -112,7 +112,7 @@ function ProgressMirror() {
             stored privately and visible only to you — never shared.
           </p>
           <Button
-            onClick={() => navigate({ to: "/auth" })}
+            onClick={() => navigate({ to: "/auth", search: { from: "mirror" } })}
             className="mt-6 h-12 w-full max-w-xs rounded-2xl bg-gradient-primary font-semibold text-[var(--primary-foreground)] shadow-glow"
           >
             Sign in to continue

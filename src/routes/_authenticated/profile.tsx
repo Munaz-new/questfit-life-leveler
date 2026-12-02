@@ -48,7 +48,7 @@ function Profile() {
 
   async function toggleMirror() {
     if (!mirrorUser) {
-      navigate({ to: "/auth" });
+      navigate({ to: "/auth", search: { from: "mirror" } });
       return;
     }
     const next = !mirrorEnabled;
