@@ -1,3 +1,4 @@
+import { exerciseById } from "@/lib/leveluplife/exercises/library";
 import { hunterProgress } from "@/lib/leveluplife/hunterRanks";
 import trainingPhoto from "@/assets/exercise-library/push_bw/step-0.webp";
 import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
@@ -62,6 +63,9 @@ function Home() {
   const name = state.profile?.displayName ?? "you";
   const doneCount = state.quests.filter((q) => q.done).length;
   const plan = state.dailyPlan;
+  const session = state.activeSession;
+  const resumeIndex = session ? Math.min(session.cursor + Number(session.inRest), session.order.length - 1) : 0;
+  const resumeMove = session && exerciseById(session.order[resumeIndex]);
 
   const card = recommendationMessage(state.profile, {
     sittingHoursToday: state.sittingHoursToday,
@@ -92,8 +96,8 @@ function Home() {
       <section className="training-feature" aria-labelledby="training-heading">
         <img src={trainingPhoto} alt="" fetchPriority="high" />
         <div className="training-feature-copy">
-          <h2 id="training-heading">{state.activeSession ? "Your workout is ready to resume." : "Today’s workout"}</h2>
-          <p>{state.activeSession ? "Continue from your current exercise." : "Build a session around your time, energy and equipment."}</p>
+          <h2 id="training-heading">{resumeMove ? resumeMove.name : "Today’s workout"}</h2>
+          <p>{session ? `Exercise ${resumeIndex + 1} of ${session.order.length} · ${session.session.protocolName}` : "Build a session around your time, energy and equipment."}</p>
           <Link to={state.activeSession ? "/workout/play" : "/workout"} className="training-start">
             {state.activeSession ? "Resume workout" : "Plan my workout"} <Icons.ArrowRight size={18} />
           </Link>

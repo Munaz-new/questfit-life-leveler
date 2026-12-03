@@ -34,6 +34,7 @@ export function MissionPlayer() {
     clearActiveSession,
   } = useApp();
 
+  const [useRestTimer, setUseRestTimer] = useState(false);
   const finishing = useRef(false);
   const a = state.activeSession;
   const mode = modeFor(state.profile);
@@ -64,7 +65,9 @@ export function MissionPlayer() {
 
   function onAdvance() {
     if (isLast) finish();
-    else enterRest();
+    else if (useRestTimer) enterRest();
+    else exitRest();
+    window.scrollTo(0, 0);
   }
 
   function quit() {
@@ -85,6 +88,10 @@ export function MissionPlayer() {
         }}
       />
 
+      {!a.inRest && !isLast && <label className="mb-3 flex min-h-11 items-center gap-2 text-sm">
+        <input type="checkbox" checked={useRestTimer} onChange={e => setUseRestTimer(e.target.checked)} />
+        Rest timer between exercises
+      </label>}
       {a.inRest ? (
         <RestScreen
           restSec={Math.max(15, move.rest || 30)}

@@ -1,3 +1,4 @@
+import { gymManeArtUrl } from "@/lib/leveluplife/exercises/gymmaneArt";
 import { useState } from "react";
 import { Play, Plus } from "lucide-react";
 import { GYM_EXERCISES } from "@/lib/leveluplife/exercises/gymmaneCatalog";
@@ -53,9 +54,10 @@ export function MuscleSession({ active, onStart, onEdit }: {
         {muscles.length > 0 && (matches.length ? (
           <fieldset className="max-h-60 overflow-y-auto rounded-xl border border-border p-2">
             <legend className="px-2 text-sm">Session exercises · {selected.length} selected</legend>
-            {matches.map((move) => <label key={move.id} className="flex min-h-10 items-center gap-2 px-1 text-sm">
+            {matches.map((move) => <label key={move.id} className="flex min-h-14 items-center gap-3 rounded-lg px-2 py-2 text-sm has-checked:bg-primary/10">
               <input type="checkbox" checked={chosen.includes(move.id)} onChange={({ target }) =>
                 setChosen((ids) => target.checked ? [...ids, move.id] : ids.filter((id) => id !== move.id))} />
+              {gymManeArtUrl(move.id, false) && <img src={gymManeArtUrl(move.id, false)} alt="" loading="lazy" className="size-10 shrink-0 object-contain" />}
               {move.name}
             </label>)}
           </fieldset>
