@@ -28,6 +28,7 @@ export function MobileFrame({
   return (
     <div
       data-mode={mode.id}
+      data-appearance={state.appearance ?? "default"}
       data-aesthetic={mode.aesthetic}
       style={styleVars}
       className={`quest-shell mode-root relative mx-auto flex min-h-screen w-full max-w-[480px] flex-col overflow-hidden ${gym ? "gym-surface" : "transition-[background-image,color] duration-500"}`}

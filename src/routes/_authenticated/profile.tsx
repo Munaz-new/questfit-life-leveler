@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/profile")({
 
 function Profile() {
   const navigate = useNavigate();
-  const { state, resetAll, setMotivation } = useApp();
+  const { state, resetAll, setMotivation, setAppearance } = useApp();
   const [switching, setSwitching] = useState<MotivationStyle | null>(null);
   const { user } = Route.useRouteContext();
   const [mirrorEnabled, setMirrorEnabledState] = useState<boolean | null>(null);
@@ -212,6 +212,18 @@ function Profile() {
       </GlassCard>
 
 
+      <SectionTitle>Appearance</SectionTitle>
+      <GlassCard className="mb-5">
+        <label className="flex flex-wrap items-center justify-between gap-3">
+          Color theme
+          <select className="rounded-xl border border-border bg-background px-3 py-3 text-foreground"
+            value={state.appearance ?? "default"}
+            onChange={e => setAppearance(e.target.value === "gruvbox" ? "gruvbox" : "default")}>
+            <option value="default">Mode default</option>
+            <option value="gruvbox">Gruvbox Dark</option>
+          </select>
+        </label>
+      </GlassCard>
       <SectionTitle>Settings</SectionTitle>
       <GlassCard className="mb-5 space-y-1">
         <SettingRow icon={<Sparkles className="h-4 w-4" />} label="Recalibrate system" hint="Re-run onboarding" onClick={() => navigate({ to: "/onboarding" })} />

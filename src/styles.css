@@ -632,3 +632,19 @@ body:has(.quest-shell) { background:#111215 }
   .training-shortcuts a > svg:last-child { position: absolute; top: 17px; right: 10px; }
   .quest-shell :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 }
+
+.quest-shell[data-appearance="gruvbox"] {
+  --workspace: #282828;
+  --studio-panel: #3c3836;
+  --studio-line: #665c54;
+  --background: #282828 !important;
+  --card: #3c3836 !important;
+  --foreground: #fbf1c7 !important;
+  --muted-foreground: #d5c4a1 !important;
+  --border: #665c54 !important;
+  background: var(--workspace);
+  color: var(--foreground);
+  color-scheme: dark;
+}
+.quest-shell[data-appearance="gruvbox"] .catalog-entry button { color: #fabd2f; }
+.quest-shell[data-appearance="gruvbox"] .catalog-entry a > div:first-child { background: #504945; }

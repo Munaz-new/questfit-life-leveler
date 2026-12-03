@@ -168,6 +168,7 @@ interface Ctx {
   setMuscleTarget: (muscle: string, sets: number) => void;
   saveJournalEntry: (entry: JournalEntry) => void;
   deleteJournalEntry: (id: string) => void;
+  setAppearance: (appearance: NonNullable<AppState["appearance"]>) => void;
   resetAll: () => void;
   xpForNextLevel: number;
   progressPct: number;
@@ -513,6 +514,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       deleteJournalEntry: (id) => setState((s) => ({
         ...s, journalNotes: {}, journalEntries: (s.journalEntries ?? legacyJournalEntries(s.journalNotes)).filter(note => note.id !== id),
       })),
+      setAppearance: appearance => setState(s => ({ ...s, appearance })),
       resetAll: () => {
         try {
           localStorage.removeItem(STORAGE_KEY);
