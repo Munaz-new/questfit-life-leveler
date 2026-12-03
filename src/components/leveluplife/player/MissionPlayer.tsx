@@ -208,14 +208,6 @@ function ExerciseScreen({
         <p className="mt-1 text-sm text-muted-foreground">{move.cue}</p>
       </div>
 
-      {ex && (
-        <div className="mb-3">
-          <ExerciseArt exercise={ex} showInstructions />
-        </div>
-      )}
-
-      {ex && <WorkoutTargets exercise={ex} />}
-
       {target.kind === "reps" && (
         <RepsBlock
           sets={target.sets}
@@ -237,6 +229,14 @@ function ExerciseScreen({
           onComplete={onCompleteAllSets}
         />
       )}
+
+      {ex && (
+        <div className="my-3">
+          <ExerciseArt exercise={ex} showInstructions />
+        </div>
+      )}
+
+      {ex && <WorkoutTargets exercise={ex} />}
 
       <button
         onClick={() => setEduOpen((v) => !v)}
