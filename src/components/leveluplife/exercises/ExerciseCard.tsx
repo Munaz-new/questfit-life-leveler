@@ -31,7 +31,7 @@ export function ExerciseCard({
   const Placeholder =
     ex.pattern === "cardio" ? Footprints : ex.pattern === "mobility" ? Activity : Dumbbell;
   return (
-    <div className="flex items-center pr-2">
+    <div className="catalog-entry flex items-center pr-2">
       <Link
         to="/exercises/$id"
         params={{ id: ex.id }}

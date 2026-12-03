@@ -28,7 +28,7 @@ export function ExerciseArt({
         </div>
       ) : null}
       {showInstructions && exercise.instructions.length > 0 && (
-        <section className="glass mt-2 rounded-2xl p-4">
+        <section className="movement-instructions glass mt-2 rounded-2xl p-4">
           <h2 className="mb-2 text-sm font-semibold">How to do it</h2>
           <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
             {exercise.instructions.map((step, index) => <li key={index}>{step}</li>)}

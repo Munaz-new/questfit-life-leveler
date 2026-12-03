@@ -1,3 +1,4 @@
+import libraryPhoto from "@/assets/exercise-library/squat_goblet/step-1.webp";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { MobileFrame } from "@/components/leveluplife/Shell";
@@ -94,7 +95,8 @@ function Library() {
 
   return (
     <MobileFrame withNav>
-      <header className="mb-4">
+      <header className="library-cover mb-4">
+        <img src={libraryPhoto} alt="" className="library-cover-photo" />
         <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Library</p>
         <h1 className="mt-1 font-display text-3xl font-bold leading-tight">Exercises</h1>
       </header>
@@ -189,7 +191,7 @@ function Library() {
           {[...sections.entries()]
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([muscle, exercises]) => (
-              <section key={muscle}>
+              <section key={muscle} className="library-section">
                 <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   {muscle.replaceAll("_", " ")} <span className="ml-1">{exercises.length}</span>
                 </h2>

@@ -586,3 +586,49 @@ body:has(.quest-shell) { background:#111215 }
   .training-feature::before { background: linear-gradient(0deg,#0c1318 2%,#0c1318e3 30%,#0c131859 70%,transparent); }
   .training-feature { min-height: 315px; }
 }
+
+.library-cover-photo { display: none; }
+
+@media (max-width: 759px) {
+  .quest-shell > main { padding-top: 1.15rem; }
+  .quest-shell .quest-mast { padding: 10px clamp(14px,4vw,22px); min-height: 52px; }
+  .quest-mast > span:last-child { font-size: .8125rem; }
+  .quest-shell .quest-nav > div { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 2px; }
+  .quest-shell .quest-nav a { min-height: 56px; background: transparent; }
+  .quest-shell .quest-nav a > div { width: 42px; height: 26px; border-radius: 10px; }
+  .quest-shell .quest-nav a[aria-current=page] > div {
+    background: color-mix(in srgb,var(--primary) 18%,var(--studio-panel));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--primary) 28%,transparent);
+  }
+  .quest-nav a > span { font-size: .75rem; line-height: 1.3; }
+  .library-cover {
+    position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column;
+    justify-content: flex-end; min-height: 138px; padding: 20px; border-radius: 20px;
+    color: #fff; background: #10181e;
+  }
+  .library-cover-photo { display: block; position: absolute; z-index: -2; inset: 0 0 0 auto;
+    width: 62%; height: 100%; object-fit: cover; object-position: center 35%; filter: grayscale(1); }
+  .library-cover::before { content: ""; position: absolute; z-index: -1; inset: 0;
+    background: linear-gradient(95deg,#10181e 31%,#10181edb 49%,transparent); }
+  .library-cover p { color: #e6e9eb; font-size: .8125rem; }
+  .quest-shell .library-cover h1 { color: white; font: 650 clamp(2.1rem,9vw,3.3rem)/1.08 system-ui,sans-serif; letter-spacing: -.055em; }
+  .library-section > h2 { display: flex; align-items: center; gap: 8px; color: var(--foreground);
+    text-transform: capitalize; letter-spacing: -.015em; font-size: 1.125rem; }
+  .library-section > h2 span { margin: 0; color: var(--muted-foreground); font-size: .875rem; }
+  .library-section > ul { border-radius: 16px; }
+  .catalog-entry a { padding: 12px 4px 12px 12px; gap: 10px; }
+  .catalog-entry a p:first-child { font-size: 1rem; line-height: 1.35; }
+  .catalog-entry a p + p { font-size: .875rem; line-height: 1.4; margin-top: 2px; }
+  .catalog-entry button { width: 48px; height: 48px; }
+  .library-groups button, .session-options button { font-size: .9rem; min-height: 48px; }
+  .session-field legend { font-size: 1rem; }
+  .movement-instructions h2 { font-size: 1.125rem; }
+  .movement-instructions ol { margin-top: 12px; padding-left: 1.6em; font-size: 1rem; line-height: 1.55; color: var(--foreground); }
+  .movement-instructions li { padding-inline-start: .25em; margin-block: .5em; }
+  .movement-instructions li::marker { color: var(--primary); font-weight: 700; }
+  .training-feature-copy h2 { font-size: clamp(2rem,9vw,3rem); }
+  .training-shortcuts a { align-items: flex-start; flex-direction: column; position: relative; padding: 16px; gap: 12px; }
+  .training-shortcuts a > svg:first-child { width: 24px; height: 24px; }
+  .training-shortcuts a > svg:last-child { position: absolute; top: 17px; right: 10px; }
+  .quest-shell :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+}
