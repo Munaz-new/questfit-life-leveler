@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { signedUrl } from "@/lib/leveluplife/progressMirror";
+import { localImage } from "@/lib/leveluplife/progressMirror";
 import { ImageOff } from "lucide-react";
 
 /** Loads a private image via short-lived signed URL. */
@@ -19,7 +19,7 @@ export function PrivateImage({
     let active = true;
     setUrl(null);
     setFailed(false);
-    signedUrl(path)
+    localImage(path)
       .then((u) => {
         if (!active) return;
         if (u) setUrl(u);

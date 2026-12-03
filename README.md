@@ -6,7 +6,7 @@ LevelUp Life is a mobile-first fitness web app that combines adaptive home worko
 
 ## Install QuestFit on your phone
 
-**Android 7 or newer.** [Download the signed QuestFit 1.6 APK](https://raw.githubusercontent.com/Munaz-new/questfit-life-leveler/main/downloads/QuestFit-1.6.apk) on your phone. Open the downloaded file and tap **Install**. If Android asks, allow your browser or file manager to install this app. The training interface opens from the APK. Online features and additional exercise media use the internet. Install this version over your existing installation to keep your guest progress. Guest progress is stored separately from your browser.
+**Android 7 or newer.** [Download the signed QuestFit 1.7 APK](https://raw.githubusercontent.com/Munaz-new/questfit-life-leveler/main/downloads/QuestFit-1.7.apk) on your phone. Open the downloaded file and tap **Install**. If Android asks, allow your browser or file manager to install this app. The training interface opens from the APK. Online features and additional exercise media use the internet. Install this version over your existing installation to keep your guest progress. Guest progress is stored separately from your browser.
 
 **iPhone.** Open [QuestFit](https://questfit-life-leveler.vercel.app/) in Safari. Tap **Share → Add to Home Screen**, enter **QuestFit**, and tap **Add**. If Safari offers **Open as Web App**, enable it before adding. Launch QuestFit from its Home Screen icon.
 
@@ -19,7 +19,7 @@ The [Android source](android/) and [iPhone Xcode project](ios/) are included for
 - **Guided workouts** — follow warmups, exercise sets, rest timers, and cooldowns.
 - **Character progression** — earn XP, gain levels, develop skills, and track streaks.
 - **Exercise library** — browse exercise details and demonstrations from supported media providers.
-- **Progress Mirror** — record progress photos, body measurements, and achievements through Supabase.
+- **Progress Mirror** — save photos, measurements, and achievements on this device. Use **Export backup** before uninstalling or clearing storage. **Restore backup** merges Mirror entries from that file; backups contain private photos.
 - **Authentication** — sign in with email/password or Google through Supabase.
 - **Responsive interface** — mobile navigation, visual themes, and a web app manifest.
 
@@ -119,8 +119,8 @@ vite.config.ts             Vite, TanStack Start, and Nitro configuration
 ## Data and current limitations
 
 - Core application state, including XP, quests, and workout progress, is persisted in browser local storage. Do not assume all progress is synchronized between devices.
-- Supabase supplies authentication and backend features such as Progress Mirror.
-- Guest mode supports onboarding, quests, workouts, and local progress. Progress Mirror requires a signed-in account.
+- Supabase supplies optional account authentication.
+- Guest mode supports onboarding, quests, workouts, and local progress. Guests can enable Progress Mirror directly. Browser and Android app storage are separate.
 - Some exercise media comes from external providers and requires an internet connection.
 - A web app manifest is included; full offline operation is not implemented.
 

@@ -1,4 +1,3 @@
-import { supabase } from "@/integrations/supabase/client";
 
 // ---------- Types ----------
 export type PhotoView = "front" | "side" | "back" | "closeup";
@@ -88,155 +87,125 @@ export function getOnboardingOptIn(): boolean | null {
   }
 }
 
-// ---------- Settings ----------
-export async function getMirrorSettings(userId: string): Promise<{ enabled: boolean } | null> {
-  const { data } = await supabase
-    .from("progress_settings")
-    .select("enabled")
-    .eq("user_id", userId)
-    .maybeSingle();
-  return data ?? null;
+type MirrorRow = { id: string; kind: "photo"; value: ProgressPhoto; image: string }
+  | { id: string; kind: "measurement"; value: BodyMeasurement }
+  | { id: string; kind: "achievement"; value: UnlockedAchievement };
+
+function database(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("questfit-progress-mirror", 1);
+    request.onupgradeneeded = () => {
+      const store = request.result.createObjectStore("entries", { keyPath: "id" });
+      store.createIndex("kind", "kind");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
 }
 
-export async function ensureMirrorSettings(userId: string): Promise<boolean> {
-  const existing = await getMirrorSettings(userId);
-  if (existing) return existing.enabled;
-  const optIn = getOnboardingOptIn();
-  const enabled = optIn ?? true;
-  await supabase.from("progress_settings").upsert(
-    { user_id: userId, enabled },
-    { onConflict: "user_id" },
-  );
-  if (enabled) await unlockAchievement(userId, "transformation_started");
-  return enabled;
+async function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>) {
+  const db = await database();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction("entries", mode);
+      const request = action(tx.objectStore("entries"));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error ?? new Error("Storage operation interrupted"));
+    });
+  } finally { db.close(); }
 }
 
-export async function setMirrorEnabled(userId: string, enabled: boolean) {
-  await supabase
-    .from("progress_settings")
-    .upsert({ user_id: userId, enabled }, { onConflict: "user_id" });
-  if (enabled) await unlockAchievement(userId, "transformation_started");
+async function entries<K extends MirrorRow["kind"]>(kind: K) {
+  return await transact("readonly", store => store.index("kind").getAll(kind)) as Extract<MirrorRow, { kind: K }>[];
 }
 
-// ---------- Photos ----------
-export async function listPhotos(userId: string): Promise<ProgressPhoto[]> {
-  const { data } = await supabase
-    .from("progress_photos")
-    .select("*")
-    .eq("user_id", userId)
-    .order("taken_at", { ascending: true });
-  return (data ?? []) as ProgressPhoto[];
+export async function setMirrorEnabled(enabled: boolean) {
+  localStorage.setItem(OPTIN_KEY, enabled ? "1" : "0");
+  if (enabled) await unlockAchievement("transformation_started");
 }
 
-export async function uploadPhoto(
-  userId: string,
-  file: File,
-  meta: {
-    view: PhotoView;
-    taken_at?: string;
-    mood?: number | null;
-    energy?: number | null;
-    pain_level?: number | null;
-    confidence?: number | null;
-    note?: string | null;
-  },
-): Promise<ProgressPhoto> {
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-  const path = `${userId}/photos/${crypto.randomUUID()}.${ext}`;
-  const up = await supabase.storage
-    .from("progress-media")
-    .upload(path, file, { contentType: file.type || "image/jpeg", upsert: false });
-  if (up.error) throw up.error;
-
-  const { data, error } = await supabase
-    .from("progress_photos")
-    .insert({
-      user_id: userId,
-      storage_path: path,
-      view: meta.view,
-      taken_at: meta.taken_at ?? new Date().toISOString(),
-      mood: meta.mood ?? null,
-      energy: meta.energy ?? null,
-      pain_level: meta.pain_level ?? null,
-      confidence: meta.confidence ?? null,
-      note: meta.note ?? null,
-    })
-    .select("*")
-    .single();
-  if (error) throw error;
-  return data as ProgressPhoto;
+export async function listPhotos() {
+  return (await entries("photo")).map(row => row.value).sort((a,b) => a.taken_at.localeCompare(b.taken_at));
 }
 
-export async function deletePhoto(userId: string, photo: ProgressPhoto) {
-  await supabase.storage.from("progress-media").remove([photo.storage_path]);
-  await supabase.from("progress_photos").delete().eq("id", photo.id).eq("user_id", userId);
+function readImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
 }
 
-const urlCache = new Map<string, { url: string; exp: number }>();
-export async function signedUrl(path: string): Promise<string | null> {
-  const cached = urlCache.get(path);
-  if (cached && cached.exp > Date.now()) return cached.url;
-  const { data } = await supabase.storage.from("progress-media").createSignedUrl(path, 3600);
-  if (!data?.signedUrl) return null;
-  urlCache.set(path, { url: data.signedUrl, exp: Date.now() + 3500 * 1000 });
-  return data.signedUrl;
+export async function uploadPhoto(file: File, meta: Omit<ProgressPhoto, "id" | "storage_path">) {
+  if (!/^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type)) throw new Error("Choose a JPEG, PNG, WebP, GIF or AVIF photo.");
+  const id = crypto.randomUUID();
+  const row: MirrorRow = { id, kind: "photo", value: { ...meta, id, storage_path: id }, image: await readImage(file) };
+  await transact("readwrite", store => store.add(row));
+}
+export async function deletePhoto(photo: ProgressPhoto) {
+  await transact("readwrite", store => store.delete(photo.id));
+}
+export async function localImage(path: string): Promise<string | null> {
+  const row: MirrorRow | undefined = await transact("readonly", store => store.get(path));
+  return row?.kind === "photo" ? row.image : null;
+}
+export async function listMeasurements() {
+  return (await entries("measurement")).map(row => row.value).sort((a,b) => a.measured_at.localeCompare(b.measured_at));
+}
+export type MeasurementInput = Partial<Omit<BodyMeasurement, "id">>;
+export async function addMeasurement(values: MeasurementInput) {
+  const id = crypto.randomUUID();
+  const row: MirrorRow = { id, kind: "measurement", value: {
+    weight: null, body_fat: null, waist: null, chest: null, arms: null, legs: null,
+    neck: null, shoulders: null, hip: null, unit: "metric", note: null,
+    measured_at: new Date().toISOString(), ...values, id,
+  }};
+  await transact("readwrite", store => store.add(row));
+}
+export async function deleteMeasurement(id: string) {
+  await transact("readwrite", store => store.delete(id));
+}
+export async function listAchievements() {
+  return (await entries("achievement")).map(row => row.value);
+}
+export async function unlockAchievement(key: string) {
+  const id = "achievement:" + key;
+  await transact("readwrite", store => {
+    const read = store.get(id);
+    read.onsuccess = () => { if (!read.result) store.put({id, kind: "achievement", value: {achievement_key: key, unlocked_at: new Date().toISOString()}}); };
+    return read;
+  });
 }
 
-// ---------- Measurements ----------
-export async function listMeasurements(userId: string): Promise<BodyMeasurement[]> {
-  const { data } = await supabase
-    .from("body_measurements")
-    .select("*")
-    .eq("user_id", userId)
-    .order("measured_at", { ascending: true });
-  return (data ?? []) as BodyMeasurement[];
+export async function mirrorBackup() {
+  const rows = await transact("readonly", store => store.getAll());
+  return JSON.stringify({ format: "questfit-mirror", version: 1, rows });
 }
 
-export type MeasurementInput = {
-  measured_at?: string;
-  note?: string | null;
-  unit?: string;
-  weight?: number | null;
-  body_fat?: number | null;
-  waist?: number | null;
-  chest?: number | null;
-  arms?: number | null;
-  legs?: number | null;
-  neck?: number | null;
-  shoulders?: number | null;
-  hip?: number | null;
-};
-
-export async function addMeasurement(
-  userId: string,
-  values: MeasurementInput,
-): Promise<BodyMeasurement> {
-  const { data, error } = await supabase
-    .from("body_measurements")
-    .insert({ user_id: userId, ...values })
-    .select("*")
-    .single();
-  if (error) throw error;
-  return data as BodyMeasurement;
+function validRow(row: MirrorRow): boolean {
+  if (!row || typeof row.id !== "string" || !row.value) return false;
+  const date = (s: string) => typeof s === "string" && Number.isFinite(Date.parse(s));
+  if (row.kind === "achievement") return row.id === "achievement:" + row.value.achievement_key &&
+    ACHIEVEMENTS.some(a => a.key === row.value.achievement_key) && date(row.value.unlocked_at);
+  if (!/^[a-f0-9-]{36}$/i.test(row.id) || row.id !== row.value.id ||
+      !(row.value.note == null || typeof row.value.note === "string")) return false;
+  if (row.kind === "measurement") return date(row.value.measured_at) && typeof row.value.unit === "string" &&
+    MEASUREMENT_FIELDS.every(({id: key}) => row.value[key] == null || Number.isFinite(row.value[key]));
+  return row.kind === "photo" && date(row.value.taken_at) && row.value.storage_path === row.id &&
+    PHOTO_VIEWS.some(v => v.id === row.value.view) && typeof row.image === "string" &&
+    /^data:image\/(jpeg|png|webp|gif|avif);base64,[A-Za-z0-9+/]+=*$/i.test(row.image) &&
+    [row.value.mood,row.value.energy,row.value.pain_level,row.value.confidence].every(v => v == null || Number.isFinite(v));
 }
 
-export async function deleteMeasurement(userId: string, id: string) {
-  await supabase.from("body_measurements").delete().eq("id", id).eq("user_id", userId);
-}
-
-// ---------- Achievements ----------
-export async function listAchievements(userId: string): Promise<UnlockedAchievement[]> {
-  const { data } = await supabase
-    .from("progress_achievements")
-    .select("achievement_key, unlocked_at")
-    .eq("user_id", userId);
-  return (data ?? []) as UnlockedAchievement[];
-}
-
-export async function unlockAchievement(userId: string, key: string) {
-  await supabase
-    .from("progress_achievements")
-    .upsert({ user_id: userId, achievement_key: key }, { onConflict: "user_id,achievement_key", ignoreDuplicates: true });
+export async function restoreMirror(file: File) {
+  const data = JSON.parse(await file.text());
+  if (data?.format !== "questfit-mirror" || data.version !== 1 || !Array.isArray(data.rows) || !data.rows.every(validRow))
+    throw new Error("Choose a valid QuestFit Mirror backup.");
+  await transact("readwrite", store => {
+    for (const row of data.rows as MirrorRow[]) store.put(row);
+    return store.count();
+  });
 }
 
 function dayKey(iso: string) {
@@ -268,30 +237,15 @@ export function evaluatePhotoAchievements(photos: ProgressPhoto[]): string[] {
 
 /** Persists any newly-earned achievements; returns keys newly unlocked. */
 export async function syncAchievements(
-  userId: string,
   photos: ProgressPhoto[],
   alreadyUnlocked: Set<string>,
 ): Promise<string[]> {
   const target = evaluatePhotoAchievements(photos);
   const fresh = target.filter((k) => !alreadyUnlocked.has(k));
-  for (const k of fresh) await unlockAchievement(userId, k);
+  for (const k of fresh) await unlockAchievement(k);
   return fresh;
 }
 
-// ---------- Danger zone ----------
-export async function deleteAllMedia(userId: string) {
-  // Remove storage objects under the user's folder.
-  const folders = ["photos", "videos"];
-  for (const f of folders) {
-    const { data } = await supabase.storage.from("progress-media").list(`${userId}/${f}`, { limit: 1000 });
-    if (data && data.length) {
-      await supabase.storage
-        .from("progress-media")
-        .remove(data.map((o) => `${userId}/${f}/${o.name}`));
-    }
-  }
-  await supabase.from("progress_photos").delete().eq("user_id", userId);
-  await supabase.from("body_measurements").delete().eq("user_id", userId);
-  await supabase.from("progress_achievements").delete().eq("user_id", userId);
-  urlCache.clear();
+export async function deleteAllMedia() {
+  await transact("readwrite", store => store.clear());
 }

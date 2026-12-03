@@ -1,3 +1,4 @@
+import { saveDeviceFile } from "@/lib/leveluplife/saveDeviceFile";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MobileFrame, GlassCard, SectionTitle } from "@/components/leveluplife/Shell";
@@ -23,7 +24,7 @@ import {
   addMeasurement,
   deleteMeasurement,
   deletePhoto,
-  ensureMirrorSettings,
+  getOnboardingOptIn, setMirrorEnabled, mirrorBackup, restoreMirror, localImage,
   listAchievements,
   listMeasurements,
   listPhotos,
@@ -51,28 +52,28 @@ const TABS: { id: Tab; label: string }[] = [
 const PrivacyLine = () => (
   <div className="mb-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[11px] text-muted-foreground">
     <ShieldCheck className="h-3.5 w-3.5 text-[var(--cyan-glow)]" />
-    Your photos are private and visible only to you.
+    Saved on this device. Export a backup before clearing app data or changing phones.
   </div>
 );
 
 function ProgressMirror() {
   const navigate = useNavigate();
-  const { user } = Route.useRouteContext();
-  const userId = user?.id;
+  const [enabled, setEnabled] = useState(() => getOnboardingOptIn() === true);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>("timeline");
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
   const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async (uid: string) => {
+  const refresh = useCallback(async () => {
     const [ph, ms, ach] = await Promise.all([
-      listPhotos(uid),
-      listMeasurements(uid),
-      listAchievements(uid),
+      listPhotos(),
+      listMeasurements(),
+      listAchievements(),
     ]);
     const unlockedSet = new Set(ach.map((a) => a.achievement_key));
-    const fresh = await syncAchievements(uid, ph, unlockedSet);
+    const fresh = await syncAchievements(ph, unlockedSet);
     fresh.forEach((k) => unlockedSet.add(k));
     if (fresh.length) {
       const def = ACHIEVEMENTS.find((a) => a.key === fresh[0]);
@@ -84,21 +85,21 @@ function ProgressMirror() {
   }, []);
 
   useEffect(() => {
-    if (!userId) return;
+    if (!enabled) return;
     let active = true;
     (async () => {
-      await ensureMirrorSettings(userId);
+      setLoading(true);
       if (!active) return;
-      await refresh(userId);
+      await refresh();
       if (active) setLoading(false);
-    })();
+    })().catch(() => { if (active) { setFailed(true); setLoading(false); } });
     return () => {
       active = false;
     };
-  }, [refresh, userId]);
+  }, [refresh, enabled]);
 
   // ----- Not signed in: nudge -----
-  if (!userId) {
+  if (!enabled) {
     return (
       <MobileFrame withNav>
         <Header onBack={() => navigate({ to: "/progress" })} />
@@ -106,22 +107,22 @@ function ProgressMirror() {
           <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-primary shadow-glow">
             <Lock className="h-7 w-7 text-[var(--primary-foreground)]" />
           </div>
-          <h2 className="mt-5 text-xl font-bold">Sign in to unlock Progress Mirror</h2>
+          <h2 className="mt-5 text-xl font-bold">Enable Progress Mirror</h2>
           <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-            Your transformation photos need a secure private account. They are
-            stored privately and visible only to you — never shared.
+            Keep your photos and measurements on this device. You can export a backup at any time.
           </p>
           <Button
-            onClick={() => navigate({ to: "/auth", search: { from: "mirror" } })}
+            onClick={() => setMirrorEnabled(true).then(() => setEnabled(true)).catch(() => toast.error("Device storage is unavailable."))}
             className="mt-6 h-12 w-full max-w-xs rounded-2xl bg-gradient-primary font-semibold text-[var(--primary-foreground)] shadow-glow"
           >
-            Sign in to continue
+            Enable on this device
           </Button>
         </div>
       </MobileFrame>
     );
   }
 
+  if (failed) return <MobileFrame withNav><p>Device storage could not be opened.</p><Button onClick={() => location.reload()}>Try again</Button></MobileFrame>;
   if (loading) {
     return (
       <MobileFrame withNav>
@@ -139,6 +140,20 @@ function ProgressMirror() {
     <MobileFrame withNav>
       <Header onBack={() => navigate({ to: "/progress" })} />
       <PrivacyLine />
+      <div className="mb-4 flex flex-wrap gap-3">
+        <Button variant="outline" onClick={async () => {
+          try { await saveDeviceFile(new Blob([await mirrorBackup()], {type: "application/json"}), "QuestFit-Mirror.json"); }
+          catch { toast.error("Could not export the backup."); }
+        }}>Export backup</Button>
+        <label className="relative inline-flex cursor-pointer items-center rounded-lg border px-4 text-sm">Restore backup
+          <input aria-label="Restore backup" type="file" accept=".json,application/json" className="absolute inset-0 w-full opacity-0" onChange={async e => {
+            const file = e.target.files?.[0]; e.target.value = "";
+            if (!file) return;
+            try { await restoreMirror(file); await refresh(); toast.success("Mirror backup restored."); }
+            catch { toast.error("Could not restore this Mirror backup."); }
+          }} />
+        </label>
+      </div>
 
       {/* Tabs */}
       <div className="mb-5 flex gap-1.5 overflow-x-auto pb-1">
@@ -159,13 +174,13 @@ function ProgressMirror() {
 
       {tab === "timeline" && <TimelineTab photos={photos} />}
       {tab === "photos" && (
-        <PhotosTab userId={userId} photos={photos} onChange={() => refresh(userId)} />
+        <PhotosTab photos={photos} onChange={() => refresh()} />
       )}
       {tab === "measurements" && (
         <MeasurementsTab
-          userId={userId}
+         
           measurements={measurements}
-          onChange={() => refresh(userId)}
+          onChange={() => refresh()}
         />
       )}
       {tab === "achievements" && <AchievementsTab unlocked={unlocked} photos={photos} />}
@@ -309,11 +324,9 @@ function PickRow({
 
 // ---------- Photos ----------
 function PhotosTab({
-  userId,
   photos,
   onChange,
 }: {
-  userId: string;
   photos: ProgressPhoto[];
   onChange: () => void;
 }) {
@@ -342,10 +355,18 @@ function PhotosTab({
                   <span className="absolute bottom-1 left-1 rounded bg-black/55 px-1.5 py-0.5 text-[9px] text-white">
                     {p.taken_at.slice(0, 10)}
                   </span>
+                  <button className="absolute left-1 top-1 rounded bg-black/70 px-2 py-1 text-xs text-white" onClick={async () => {
+                    try {
+                      const image = await localImage(p.storage_path);
+                      if (!image) throw new Error();
+                      const blob = await (await fetch(image)).blob();
+                      await saveDeviceFile(blob, "QuestFit-photo." + blob.type.split("/")[1]);
+                    } catch { toast.error("Could not save a photo copy."); }
+                  }}>Save copy</button>
                   <button
                     onClick={async () => {
                       if (!confirm("Delete this photo permanently?")) return;
-                      await deletePhoto(userId, p);
+                      await deletePhoto(p);
                       onChange();
                     }}
                     className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/55 text-white"
@@ -361,18 +382,16 @@ function PhotosTab({
       })}
 
       {open && (
-        <UploadSheet userId={userId} onClose={() => setOpen(false)} onDone={onChange} />
+        <UploadSheet onClose={() => setOpen(false)} onDone={onChange} />
       )}
     </div>
   );
 }
 
 function UploadSheet({
-  userId,
   onClose,
   onDone,
 }: {
-  userId: string;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -397,7 +416,7 @@ function UploadSheet({
     if (!file) return toast.error("Choose a photo first");
     setBusy(true);
     try {
-      await uploadPhoto(userId, file, {
+      await uploadPhoto(file, {
         view,
         taken_at: new Date(takenAt + "T12:00:00").toISOString(),
         note: note || null,
@@ -410,7 +429,7 @@ function UploadSheet({
       onDone();
       onClose();
     } catch (e) {
-      toast.error("Upload failed. Please try again.");
+      toast.error(e instanceof Error ? e.message : "Could not save the photo to this device.");
     } finally {
       setBusy(false);
     }
@@ -510,11 +529,9 @@ function UploadSheet({
 
 // ---------- Measurements ----------
 function MeasurementsTab({
-  userId,
   measurements,
   onChange,
 }: {
-  userId: string;
   measurements: BodyMeasurement[];
   onChange: () => void;
 }) {
@@ -535,7 +552,7 @@ function MeasurementsTab({
     if (!any) return toast.error("Enter at least one measurement");
     setBusy(true);
     try {
-      await addMeasurement(userId, values);
+      await addMeasurement(values);
       setForm({});
       toast.success("Measurement saved");
       onChange();
@@ -628,7 +645,7 @@ function MeasurementsTab({
                 </span>
                 <button
                   onClick={async () => {
-                    await deleteMeasurement(userId, m.id);
+                    await deleteMeasurement(m.id);
                     onChange();
                   }}
                   className="ml-1 text-muted-foreground"

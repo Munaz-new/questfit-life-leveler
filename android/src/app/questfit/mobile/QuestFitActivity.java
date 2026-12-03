@@ -23,6 +23,7 @@ public final class QuestFitActivity extends Activity {
         setContentView(page);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
+        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.7");
         settings.setDomStorageEnabled(true);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
@@ -58,6 +59,16 @@ public final class QuestFitActivity extends Activity {
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri url = request.getUrl();
+                if ("questfit-export".equals(url.getScheme()) && request.isForMainFrame() && trustedPage()) {
+                    String name = url.getQueryParameter("name");
+                    if (name == null || !name.matches("QuestFit-(Mirror[.]json|photo[.](jpeg|png|webp|gif|avif))")) return true;
+                    Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+                    save.setType(name.endsWith("json") ? "application/json" : "image/" + name.substring(name.lastIndexOf('.') + 1));
+                    save.putExtra(Intent.EXTRA_TITLE, name);
+                    try { startActivityForResult(save, 2); }
+                    catch (ActivityNotFoundException e) { finishExport("File picker unavailable"); }
+                    return true;
+                }
                 if ("https".equals(url.getScheme()) && HOST.equals(url.getHost())) return false;
                 if (request.isForMainFrame() && "https".equals(url.getScheme())) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
@@ -87,8 +98,48 @@ public final class QuestFitActivity extends Activity {
         if (state == null || page.restoreState(state) == null) page.loadUrl("https://" + HOST + "/");
     }
 
+    private boolean trustedPage() {
+        String pageUrl = page.getUrl();
+        return pageUrl != null && ("https://" + HOST).equals(Uri.parse(pageUrl).getScheme() + "://" + Uri.parse(pageUrl).getAuthority());
+    }
+
+    private void finishExport(String message) {
+        if (trustedPage()) page.evaluateJavascript("window.questFitFinishExport?.()", null);
+        if (message != null) android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    private void writeChunk(java.io.OutputStream out, int offset) {
+        if (!trustedPage()) { try { out.close(); } catch (IOException ignored) {} return; }
+        page.evaluateJavascript("window.questFitReadExport?.(" + offset + ")", value -> {
+            try {
+                Object result = new org.json.JSONTokener(value).nextValue();
+                if (!(result instanceof String)) throw new IOException();
+                byte[] bytes = android.util.Base64.decode((String) result, android.util.Base64.DEFAULT);
+                if (bytes.length == 0) {
+                    out.close();
+                    finishExport("File saved");
+                } else {
+                    out.write(bytes);
+                    writeChunk(out, offset + bytes.length);
+                }
+            } catch (Exception e) {
+                try { out.close(); } catch (IOException ignored) {}
+                finishExport("Could not finish saving the file");
+            }
+        });
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == 2) {
+            if (result == RESULT_OK && data != null && data.getData() != null && trustedPage()) {
+                try {
+                    java.io.OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt");
+                    if (out == null) throw new IOException();
+                    writeChunk(out, 0);
+                } catch (Exception e) { finishExport("Could not open destination"); }
+            } else { finishExport(null); }
+        }
         if (request == 1 && pendingFile != null) {
             pendingFile.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             pendingFile = null;

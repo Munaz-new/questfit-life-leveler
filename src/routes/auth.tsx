@@ -149,7 +149,7 @@ function Auth() {
             </div>
           )}
           </div>
-          {from === "mirror" && <p role="status">{accountSignInAvailable ? "Sign in to open your private Progress Mirror." : "Account sign-in is currently unavailable. You can still train as a guest."}</p>}
+
           <small>Guest progress is saved on this device.</small>
         </section>
         <section className="movement-card" aria-label="Exercise library preview">
