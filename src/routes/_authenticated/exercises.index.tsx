@@ -9,12 +9,16 @@ import { groupOf, type CategoryGroup } from "@/lib/leveluplife/exercises/types";
 import { Search, SlidersHorizontal, Star, X } from "lucide-react";
 
 interface Search$ {
+  muscle?: string;
+  exclude?: string;
   group?: CategoryGroup;
 }
 
 export const Route = createFileRoute("/_authenticated/exercises/")({
   head: () => ({ meta: [{ title: "Exercise Library — LevelUp Life" }] }),
   validateSearch: (s: Record<string, unknown>): Search$ => ({
+    muscle: typeof s.muscle === "string" ? s.muscle : undefined,
+    exclude: typeof s.exclude === "string" ? s.exclude : undefined,
     group: (["strength", "mobility", "recovery", "cardio"] as const).includes(
       s.group as CategoryGroup,
     )
@@ -53,7 +57,7 @@ function Library() {
   const [limit, setLimit] = useState(72);
   const favorites = state.favoriteExerciseIds;
   const [equipment, setEquipment] = useState("");
-  const [muscle, setMuscle] = useState("");
+  const [muscle, setMuscle] = useState(search.muscle ?? "");
   const [level, setLevel] = useState("");
 
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -72,6 +76,7 @@ function Library() {
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase().replaceAll("_", " ");
     return catalog.filter((e) => {
+      if (muscle && muscle === search.muscle && e.id === search.exclude) return false;
       if (group !== "all" && groupOf(e.category) !== group) return false;
       if (equipment && equipmentOf(e) !== equipment) return false;
       if (muscle && !musclesOf(e).includes(muscle)) return false;
@@ -81,7 +86,7 @@ function Library() {
         `${e.name} ${e.gymMane?.equipment ?? e.equipment} ${e.gymMane?.aliases.join(" ") ?? ""} ${e.pattern} ${e.primaryMuscles.join(" ")} ${e.secondaryMuscles.join(" ")}`.toLowerCase();
       return hay.replaceAll("_", " ").includes(term) || e.gymMane?.muscle.includes(term);
     });
-  }, [q, group, catalog, equipment, muscle, level]);
+  }, [q, group, catalog, equipment, muscle, level, search.exclude, search.muscle]);
 
   const sections = new Map<string, typeof filtered>();
   for (const exercise of [...filtered]
@@ -122,6 +127,12 @@ function Library() {
         )}
       </div>
 
+      <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Train a muscle">
+        {["biceps", "triceps", "shoulders", "quads"].filter(m => muscleOptions.includes(m)).map(m =>
+          <button key={m} aria-pressed={muscle === m} className="glass min-h-11 rounded-xl px-3 text-sm capitalize aria-pressed:text-primary"
+            onClick={() => { clearFilters(); setMuscle(muscle === m ? "" : m); }}>{m}</button>)}
+      </div>
+      {muscle && <h2 className="mb-3 text-lg font-semibold capitalize">{muscle.replaceAll("_", " ")} exercises</h2>}
       <div className="library-groups mb-5 flex gap-2 overflow-x-auto no-scrollbar">
         <button
           type="button"

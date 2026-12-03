@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { differenceInCalendarDays, parseISO, startOfWeek, subDays, format } from "date-fns";
 import { NotebookPen } from "lucide-react";
 import { GymBodyMap, gymMuscleGroups, gymMuscles, type GymMuscle } from "./GymBodyMap";
-import { exerciseById } from "@/lib/leveluplife/exercises/library";
+import { EXERCISES, exerciseById } from "@/lib/leveluplife/exercises/library";
 import { estimatedMax, workingSets } from "@/lib/leveluplife/workoutAnalytics";
 import { useApp } from "@/lib/leveluplife/store";
 import type { SummaryState } from "@/lib/leveluplife/types";
@@ -57,6 +57,7 @@ export function GymProgress({ sessions }: { sessions: SummaryState[] }) {
   const recovered = (m: GymMuscle) => Math.max(0,1-(fatigue.get(m) ?? 0)/8);
   const selectedCount = counts.get(selected) ?? 0;
   const label = selected === "lowerback" ? "Lower back" : selected;
+  const suggestions = EXERCISES.filter(ex => ex.primaryMuscles.some(m => gymMuscleGroups[m] === selected)).slice(0, 4);
   const stats = [
     ["Sessions", sessions.length, ""],
     ["Sets", allSets.length, ""],
@@ -146,6 +147,14 @@ export function GymProgress({ sessions }: { sessions: SummaryState[] }) {
             {Array.from({length:40}, (_,i) => <option key={i} value={i+1}>{i+1} sets</option>)}
           </select>
         </label>}
+        {suggestions.length > 0 && <section aria-live="polite" className="mt-4 border-t border-border pt-4">
+          <h3 className="mb-2 font-semibold capitalize">{label} training suggestions</h3>
+          <ul className="grid gap-2 sm:grid-cols-2">{suggestions.map(ex =>
+            <li key={ex.id}><Link to="/exercises/$id" params={{id: ex.id}} className="glass flex min-h-12 items-center justify-between gap-2 rounded-xl px-3 py-2">
+              <span>{ex.name}</span><span aria-hidden="true">→</span>
+            </Link></li>
+          )}</ul>
+        </section>}
       </section>
       <Link to="/journal" className="gym-pill flex items-center gap-2">
         <NotebookPen size={18} /> Journal

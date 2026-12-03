@@ -107,15 +107,12 @@ function Detail() {
           primary.includes(muscle) ? "#e68c41" : secondary.includes(muscle) ? "#a86f50" : "#484848"
         )} />
         <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
-          {ex.primaryMuscles.map((m) => (
-            <span key={m} className="rounded-md bg-[var(--cyan-glow)]/15 px-2 py-0.5 text-[var(--cyan-glow)]">
-              {m.replace("_", " ")}
-            </span>
-          ))}
-          {ex.secondaryMuscles.map((m) => (
-            <span key={m} className="rounded-md bg-[var(--rare)]/15 px-2 py-0.5 text-[var(--rare)]">
-              {m.replace("_", " ")}
-            </span>
+          {[...new Set([...ex.primaryMuscles, ...ex.secondaryMuscles])].map(m => (
+            <Link key={m} to="/exercises" search={{ muscle: m, exclude: ex.id }}
+              aria-label={`Explore other ${m.replaceAll("_", " ")} exercises`}
+              className="inline-flex min-h-11 items-center rounded-xl bg-primary/10 px-3 text-sm font-semibold capitalize text-primary">
+              {m.replaceAll("_", " ")} →
+            </Link>
           ))}
         </div>
       </GlassCard>

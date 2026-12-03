@@ -1,3 +1,4 @@
+import { gymManeArtUrl } from "@/lib/leveluplife/exercises/gymmaneArt";
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { MobileFrame, GlassCard, SectionTitle } from "@/components/leveluplife/Shell";
@@ -187,21 +188,16 @@ function BriefingScreen({
       <SectionTitle hint={`${session.warmup.length} + ${session.main.length} + ${session.cooldown.length}`}>
         Warmup → Main → Cooldown
       </SectionTitle>
-      <ul className="mb-4 space-y-1.5">
-        {[...session.warmup, ...session.main, ...session.cooldown].map((m, i) => (
-          <li
-            key={`${m.id}-${i}`}
-            className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm"
-          >
-            <span className="truncate">
-              <span className="mr-2 text-[10px] uppercase tracking-wider text-muted-foreground">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              {m.name}
+      <ul className="glass mb-4 divide-y divide-border overflow-hidden rounded-2xl">
+        {[...session.warmup, ...session.main, ...session.cooldown].map((m, i) => {
+          const illustration = gymManeArtUrl(m.id, false);
+          return <li key={`${m.id}-${i}`} className="flex items-center gap-3 p-3">
+            <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-white/5">
+              {illustration ? <img src={illustration} alt="" loading="lazy" className="size-12 object-contain" /> : <Dumbbell aria-hidden="true" />}
             </span>
-            <span className="shrink-0 text-xs text-muted-foreground">{m.reps}</span>
-          </li>
-        ))}
+            <div><p className="font-semibold">{m.name}</p><p className="text-sm text-muted-foreground">{m.reps}</p></div>
+          </li>;
+        })}
       </ul>
 
       <div className="grid grid-cols-[1fr_auto] gap-2">
