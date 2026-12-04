@@ -1,12 +1,11 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Home, Dumbbell, BookOpen, BarChart3, User } from "lucide-react";
+import { Home, CalendarDays, BookOpen, BarChart3 } from "lucide-react";
 
 const tabs = [
   { to: "/home", label: "Home", Icon: Home },
+  { to: "/workout/routines", label: "Plans", Icon: CalendarDays },
   { to: "/exercises", label: "Library", Icon: BookOpen },
-  { to: "/workout", label: "Workout", Icon: Dumbbell },
   { to: "/progress", label: "Progress", Icon: BarChart3 },
-  { to: "/profile", label: "Profile", Icon: User },
 ] as const;
 
 export function BottomNav() {

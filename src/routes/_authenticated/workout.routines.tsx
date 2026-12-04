@@ -55,10 +55,10 @@ function Routines() {
   return (
     <MobileFrame gym withNav>
       <header className="mb-6 flex items-center gap-3">
-        <Link to="/workout" aria-label="Back to workout" className="gym-pill">
+        <Link to="/home" aria-label="Back to dashboard" className="gym-pill">
           <ArrowLeft size={19} />
         </Link>
-        <h1 className="flex-1 text-2xl font-bold">Routines</h1>
+        <h1 className="flex-1 text-2xl font-bold">Workout plans</h1>
         <RoutineExport routines={state.routines} />
       </header>
       {draft ? (

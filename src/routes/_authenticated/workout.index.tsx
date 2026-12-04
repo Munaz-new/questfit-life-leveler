@@ -185,21 +185,6 @@ function BriefingScreen({
         </div>
       </GlassCard>
 
-      <SectionTitle hint={`${session.warmup.length} + ${session.main.length} + ${session.cooldown.length}`}>
-        Warmup → Main → Cooldown
-      </SectionTitle>
-      <ul className="glass mb-4 divide-y divide-border overflow-hidden rounded-2xl">
-        {[...session.warmup, ...session.main, ...session.cooldown].map((m, i) => {
-          const illustration = gymManeArtUrl(m.id, false);
-          return <li key={`${m.id}-${i}`} className="flex items-center gap-3 p-3">
-            <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-white/5">
-              {illustration ? <img src={illustration} alt="" loading="lazy" className="size-12 object-contain" /> : <Dumbbell aria-hidden="true" />}
-            </span>
-            <div><p className="font-semibold">{m.name}</p><p className="text-sm text-muted-foreground">{m.reps}</p></div>
-          </li>;
-        })}
-      </ul>
-
       <div className="grid grid-cols-[1fr_auto] gap-2">
         <Button
           onClick={() => onStart(session, forceProtocol)}
@@ -216,6 +201,25 @@ function BriefingScreen({
           <RotateCcw className="h-5 w-5" />
         </Button>
       </div>
+      {(["warmup", "main", "cooldown"] as const).map(phase => {
+        const moves = session[phase];
+        if (!moves.length) return null;
+        return <section key={phase} className="mt-5">
+          <SectionTitle hint={String(moves.length)}>{{warmup:"Warm-up", main:"Main exercises", cooldown:"Cool-down"}[phase]}</SectionTitle>
+      <ul className="glass mb-4 divide-y divide-border overflow-hidden rounded-2xl">
+        {moves.map((m, i) => {
+          const illustration = gymManeArtUrl(m.id, false);
+          return <li key={`${m.id}-${i}`} className="flex items-center gap-3 p-3">
+            <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-white/5">
+              {illustration ? <img src={illustration} alt="" loading="lazy" className="size-12 object-contain" /> : <Dumbbell aria-hidden="true" />}
+            </span>
+            <div><p className="font-semibold">{m.name}</p><p className="text-sm text-muted-foreground">{m.reps}</p></div>
+          </li>;
+        })}
+      </ul>
+
+        </section>;
+      })}
     </MobileFrame>
   );
 }

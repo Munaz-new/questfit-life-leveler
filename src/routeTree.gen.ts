@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedBodyRouteImport } from './routes/_authenticated/body'
+import { Route as AuthenticatedDailyCoachingRouteImport } from './routes/_authenticated/daily-coaching'
 import { Route as AuthenticatedGymStudioRouteImport } from './routes/_authenticated/gym-studio'
+import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedHomeRouteImport } from './routes/_authenticated/home'
 import { Route as AuthenticatedJournalRouteImport } from './routes/_authenticated/journal'
 import { Route as AuthenticatedNutritionRouteImport } from './routes/_authenticated/nutrition'
@@ -51,9 +53,20 @@ const AuthenticatedBodyRoute = AuthenticatedBodyRouteImport.update({
   path: '/body',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDailyCoachingRoute =
+  AuthenticatedDailyCoachingRouteImport.update({
+    id: '/daily-coaching',
+    path: '/daily-coaching',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGymStudioRoute = AuthenticatedGymStudioRouteImport.update({
   id: '/gym-studio',
   path: '/gym-studio',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedHistoryRoute = AuthenticatedHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedHomeRoute = AuthenticatedHomeRouteImport.update({
@@ -154,7 +167,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/body': typeof AuthenticatedBodyRoute
+  '/daily-coaching': typeof AuthenticatedDailyCoachingRoute
   '/gym-studio': typeof AuthenticatedGymStudioRoute
+  '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/journal': typeof AuthenticatedJournalRoute
   '/nutrition': typeof AuthenticatedNutritionRoute
@@ -177,7 +192,9 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/body': typeof AuthenticatedBodyRoute
+  '/daily-coaching': typeof AuthenticatedDailyCoachingRoute
   '/gym-studio': typeof AuthenticatedGymStudioRoute
+  '/history': typeof AuthenticatedHistoryRoute
   '/home': typeof AuthenticatedHomeRoute
   '/journal': typeof AuthenticatedJournalRoute
   '/nutrition': typeof AuthenticatedNutritionRoute
@@ -201,7 +218,9 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/body': typeof AuthenticatedBodyRoute
+  '/_authenticated/daily-coaching': typeof AuthenticatedDailyCoachingRoute
   '/_authenticated/gym-studio': typeof AuthenticatedGymStudioRoute
+  '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/home': typeof AuthenticatedHomeRoute
   '/_authenticated/journal': typeof AuthenticatedJournalRoute
   '/_authenticated/nutrition': typeof AuthenticatedNutritionRoute
@@ -226,7 +245,9 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/body'
+    | '/daily-coaching'
     | '/gym-studio'
+    | '/history'
     | '/home'
     | '/journal'
     | '/nutrition'
@@ -249,7 +270,9 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/body'
+    | '/daily-coaching'
     | '/gym-studio'
+    | '/history'
     | '/home'
     | '/journal'
     | '/nutrition'
@@ -272,7 +295,9 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/body'
+    | '/_authenticated/daily-coaching'
     | '/_authenticated/gym-studio'
+    | '/_authenticated/history'
     | '/_authenticated/home'
     | '/_authenticated/journal'
     | '/_authenticated/nutrition'
@@ -329,11 +354,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBodyRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/daily-coaching': {
+      id: '/_authenticated/daily-coaching'
+      path: '/daily-coaching'
+      fullPath: '/daily-coaching'
+      preLoaderRoute: typeof AuthenticatedDailyCoachingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/gym-studio': {
       id: '/_authenticated/gym-studio'
       path: '/gym-studio'
       fullPath: '/gym-studio'
       preLoaderRoute: typeof AuthenticatedGymStudioRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/history': {
+      id: '/_authenticated/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof AuthenticatedHistoryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/home': {
@@ -479,7 +518,9 @@ const AuthenticatedWorkoutRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedBodyRoute: typeof AuthenticatedBodyRoute
+  AuthenticatedDailyCoachingRoute: typeof AuthenticatedDailyCoachingRoute
   AuthenticatedGymStudioRoute: typeof AuthenticatedGymStudioRoute
+  AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedHomeRoute: typeof AuthenticatedHomeRoute
   AuthenticatedJournalRoute: typeof AuthenticatedJournalRoute
   AuthenticatedNutritionRoute: typeof AuthenticatedNutritionRoute
@@ -495,7 +536,9 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBodyRoute: AuthenticatedBodyRoute,
+  AuthenticatedDailyCoachingRoute: AuthenticatedDailyCoachingRoute,
   AuthenticatedGymStudioRoute: AuthenticatedGymStudioRoute,
+  AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedHomeRoute: AuthenticatedHomeRoute,
   AuthenticatedJournalRoute: AuthenticatedJournalRoute,
   AuthenticatedNutritionRoute: AuthenticatedNutritionRoute,

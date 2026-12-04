@@ -1,10 +1,13 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { MobileFrame } from "@/components/leveluplife/Shell";
 import { todayKey, useDeviceRecord } from "@/lib/wellness/storage";
 import "@/components/wellness/Wellness.css";
 
 export const Route = createFileRoute("/_authenticated/body")({
+  validateSearch: (search): { entry?: "weight" | "measurements" } => ({
+    entry: search.entry === "weight" || search.entry === "measurements" ? search.entry : undefined,
+  }),
   head: () => ({ meta: [{ title: "Body measurements — QuestFit" }] }),
   component: Measurements,
 });
@@ -58,7 +61,27 @@ const defaults: Records = { measures: [], custom: [] };
 function Measurements() {
   const { user } = Route.useRouteContext();
   const [data, update] = useDeviceRecord("questfit.body.v1." + (user?.id ?? "guest"), defaults);
-  const [id, setId] = useState("weight");
+  const { entry } = Route.useSearch();
+  return (
+    <MeasurementBook
+      key={entry}
+      initialMetric={entry === "measurements" ? "waist" : "weight"}
+      data={data}
+      update={update}
+    />
+  );
+}
+
+function MeasurementBook({
+  initialMetric,
+  data,
+  update,
+}: {
+  initialMetric: string;
+  data: Records;
+  update: (fn: (records: Records) => Records) => boolean;
+}) {
+  const [id, setId] = useState(initialMetric);
   const [date, setDate] = useState(todayKey);
   const [edit, setEdit] = useState<Measurement | null>(null);
   const all = [...metrics, ...data.custom];
@@ -79,16 +102,8 @@ function Measurements() {
     <MobileFrame withNav>
       <div className="wellness">
         <header className="stack">
-          <h1>Body measurements</h1>
+          <h1>{id === "weight" ? "Weight tracking" : "Body measurements"}</h1>
           <p className="muted">Manual entries saved on this device.</p>
-          <div className="line">
-            <Link to="/nutrition" className="action">
-              Nutrition diary
-            </Link>
-            <Link to="/progress-mirror" className="action">
-              Progress photos
-            </Link>
-          </div>
         </header>
         <section className="panel stack">
           <div className="grid">

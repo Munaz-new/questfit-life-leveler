@@ -31,7 +31,6 @@ export function MissionPlayer() {
     enterRest,
     exitRest,
     finishMission,
-    clearActiveSession,
   } = useApp();
 
   const [useRestTimer, setUseRestTimer] = useState(false);
@@ -82,10 +81,7 @@ export function MissionPlayer() {
         total={allMoves.length}
         warmupEnd={a.session.warmup.length}
         mainEnd={a.session.warmup.length + a.session.main.length}
-        onQuit={() => {
-          clearActiveSession();
-          navigate({ to: "/workout" });
-        }}
+        onQuit={() => navigate({ to: "/home" })}
       />
 
       {!a.inRest && !isLast && <label className="mb-3 flex min-h-11 items-center gap-2 text-sm">
@@ -142,7 +138,7 @@ function Header({
       <button
         onClick={onQuit}
         className="glass flex h-9 w-9 items-center justify-center rounded-full"
-        aria-label="Exit"
+        aria-label="Pause workout and return home"
       >
         <X className="h-4 w-4" />
       </button>
