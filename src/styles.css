@@ -667,3 +667,41 @@ body:has(.quest-shell) { background:#111215 }
 .desk-row {justify-content:flex-start;margin-bottom:.35rem}
 .desk-row svg:last-child {margin-left:auto}
 @media(max-width:767px){.quest-shell .quest-nav>div {grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Shared reading surfaces, with elevation reserved for the session photograph. */
+.quest-shell {background:var(--workspace);font-family:system-ui,sans-serif}
+.quest-shell .glass,.quest-shell .gym-panel,.quest-shell .wellness .panel,.quest-shell .setup-panel {
+  background:var(--studio-panel);border:0;border-radius:12px;box-shadow:none
+}
+.quest-shell .glass .glass,.quest-shell .movement-instructions,.quest-shell .wellness section.panel {background:transparent}
+.quest-shell .wellness section.panel {padding-inline:0}
+.quest-shell .wellness h1,.desk-title h1 {font-size:clamp(1.85rem,5vw,2.6rem);letter-spacing:-.05em}
+.quest-shell .text-gradient {color:var(--foreground);background:none;-webkit-text-fill-color:currentColor}
+.quest-shell .bg-gradient-primary {background:var(--primary);box-shadow:none}
+.quest-shell .shadow-glow,.quest-shell .shadow-rare {box-shadow:none}
+.quest-shell .quest-mast>span:last-child {border:0;background:none;color:var(--muted-foreground);font-weight:500}
+.training-desk {gap:1.4rem}
+.desk-session {display:flex;align-items:flex-end;min-height:210px}
+.desk-session img {width:100%;object-position:center 44%}
+.desk-session img.desk-motion {width:49%;padding:.9rem;object-fit:contain}
+.desk-session:before {z-index:-1;background:linear-gradient(90deg,#101b23f5,#101b2399 54%,transparent)}
+.desk-session:has(.desk-motion):before {background:none}
+.training-actions {display:grid;grid-template-columns:repeat(3,1fr);gap:.45rem}
+.training-actions a {display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:.45rem;line-height:1.15;min-height:70px;font-weight:600;font-size:.9rem}
+.training-actions svg {width:24px;color:var(--primary)}
+.desk-grid {gap:0 1rem}
+.desk-grid a,.desk-row {border:0;border-bottom:1px solid var(--studio-line);background:transparent;border-radius:0;padding:.85rem 0;box-shadow:none}
+.desk-grid a {font-size:.92rem;font-weight:550}
+.quest-shell .quest-nav a[aria-current=page],.quest-shell .quest-nav a[aria-current=page]>div {background:transparent;box-shadow:none}
+.quest-shell[data-appearance=light] {
+ color-scheme:light;--workspace:#fafaf7;--background:#fafaf7;--card:#fff;--studio-panel:#f0f1ed;--foreground:#162321;--card-foreground:#162321;--muted-foreground:#50635f;--studio-line:#ccd5d1;--border:#ccd5d1;--input:#acbdb7;--primary:#006b60!important;--primary-foreground:#fff!important;--cyan-glow:#006b60!important;color:var(--foreground)
+}
+.quest-shell[data-appearance=light] :is(.gym-pill,select,input,textarea) {background:var(--card);color:var(--foreground)}
+.quest-shell[data-appearance=light] .desk-session {color:white}
+.quest-shell[data-appearance=light] .quest-mast {color:var(--foreground)}
+.player-demo {margin-bottom:.65rem}
+.quest-shell .player-demo>.glass {height:clamp(110px,18dvh,180px);padding:0;background:transparent}
+.player-guide {padding:1rem 0;border-bottom:1px solid var(--studio-line)}
+.player-guide summary {cursor:pointer;font-weight:650}
+.mission-player details:not(.player-guide) {border:0;padding:.55rem 0}
+.quest-shell[data-appearance=light] .studio-brand {color:var(--foreground)}

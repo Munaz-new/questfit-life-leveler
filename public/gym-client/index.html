@@ -72,7 +72,18 @@
       var slow = setTimeout(function () {
         text.textContent = es ? 'La primera vez tarda un poco más. Ya casi está.' : 'The first time takes a little longer. Almost there.';
       }, 6000);
+      function showRetry() {
+        clearTimeout(slow);
+        text.textContent = 'Studio is taking longer to open. ';
+        var retry = document.createElement('button');
+        retry.textContent = 'Retry';
+        retry.onclick = function () { location.reload(); };
+        text.appendChild(retry);
+      }
+      var timeout = setTimeout(showRetry, 30000);
+      window.addEventListener('studio-load-error', showRetry);
       window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(timeout);
         clearTimeout(slow);
         var l = document.getElementById('gm-loader');
         if (!l) return;

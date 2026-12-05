@@ -16,6 +16,7 @@ import {
 import { MobileFrame } from "@/components/leveluplife/Shell";
 import { useApp } from "@/lib/leveluplife/store";
 import { exerciseById } from "@/lib/leveluplife/exercises/library";
+import { gymManeArtUrl } from "@/lib/leveluplife/exercises/gymmaneArt";
 import trainingPhoto from "@/assets/exercise-library/push_bw/step-0.webp";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -33,7 +34,7 @@ const tools = [
   { label: "Daily coaching", to: "/daily-coaching", Icon: ClipboardList },
   { label: "Nutrition diary", to: "/nutrition", Icon: Utensils },
   { label: "Progress photos", to: "/progress-mirror", Icon: Camera },
-  { label: "Gym studio", to: "/gym-studio", Icon: Dumbbell },
+
 ] as const;
 function Dashboard() {
   const { state } = useApp();
@@ -47,13 +48,13 @@ function Dashboard() {
     <MobileFrame withNav>
       <div className="training-desk">
         <header className="desk-title">
-          <h1>Training dashboard</h1>
+          <h1>Training</h1>
           <Link to="/profile" aria-label="Settings">
             <Settings />
           </Link>
         </header>
         <section className="desk-session">
-          <img src={trainingPhoto} alt="" fetchPriority="high" />
+          {!session ? <img src={trainingPhoto} alt="" fetchPriority="high" /> : move && gymManeArtUrl(move.id) ? <img className="desk-motion" src={gymManeArtUrl(move.id)} alt={move.name} /> : null}
           <div>
             <p>{session ? `Exercise ${index + 1} of ${session.order.length}` : "Guided session"}</p>
             <h2>{move?.name || "Today’s workout"}</h2>
@@ -62,7 +63,8 @@ function Dashboard() {
             </Link>
           </div>
         </section>
-        <nav className="desk-grid" aria-label="Training">
+        <nav className="training-actions" aria-label="Training">
+          <Link to="/gym-studio"><Dumbbell />Gym Studio</Link>
           <Link to="/workout/routines">
             <CalendarDays />
             Workout plans

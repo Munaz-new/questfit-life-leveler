@@ -169,7 +169,7 @@ export interface GymSchedule {
 }
 
 export interface AppState {
-  appearance?: "default" | "gruvbox";
+  appearance?: "default" | "gruvbox" | "light";
   onboarded: boolean;
   profile: UserProfile | null;
   level: number;

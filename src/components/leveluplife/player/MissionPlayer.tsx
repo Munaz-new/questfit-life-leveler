@@ -211,6 +211,7 @@ function ExerciseScreen({
         <p className="mt-1 text-sm text-muted-foreground">{move.cue}</p>
       </div>
 
+      {ex && <div className="player-demo"><ExerciseArt exercise={ex} /></div>}
       {target.kind === "reps" && (
         <RepsBlock
           sets={target.sets}
@@ -233,12 +234,10 @@ function ExerciseScreen({
         />
       )}
 
-      {ex && (
-        <div className="my-3">
-          <ExerciseArt exercise={ex} showInstructions />
-        </div>
-      )}
-
+      {ex && ex.instructions.length > 0 && <details className="player-guide">
+        <summary>How to do it</summary>
+        <ol className="mt-3 list-decimal space-y-2 pl-5">{ex.instructions.map((step,i) => <li key={i}>{step}</li>)}</ol>
+      </details>}
       {ex && <WorkoutTargets exercise={ex} />}
 
       <button

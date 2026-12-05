@@ -218,8 +218,9 @@ function Profile() {
           Color theme
           <select className="rounded-xl border border-border bg-background px-3 py-3 text-foreground"
             value={state.appearance ?? "default"}
-            onChange={e => setAppearance(e.target.value === "gruvbox" ? "gruvbox" : "default")}>
+            onChange={e => setAppearance(e.target.value === "gruvbox" ? "gruvbox" : e.target.value === "light" ? "light" : "default")}>
             <option value="default">Mode default</option>
+            <option value="light">Light</option>
             <option value="gruvbox">Gruvbox Dark</option>
           </select>
         </label>

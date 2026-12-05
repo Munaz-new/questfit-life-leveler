@@ -23,7 +23,7 @@ public final class QuestFitActivity extends Activity {
         setContentView(page);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.13");
+        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.14");
         settings.setDomStorageEnabled(true);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
@@ -43,11 +43,12 @@ public final class QuestFitActivity extends Activity {
                 if (path == null || path.contains("..") || path.contains("%")) return null;
                 if (request.isForMainFrame() && "/".equals(path) && url.getQuery() == null) {
                     path = "/launch.html";
-                } else if (!(path.startsWith("/assets/") || path.startsWith("/gymmane/exercises/"))) {
+                } else if (!(path.startsWith("/assets/") || path.startsWith("/gymmane/") || path.startsWith("/gym-client/"))) {
                     return null;
                 }
                 String type = URLConnection.guessContentTypeFromName(path);
-                if (path.endsWith(".js")) type = "application/javascript";
+                if (path.endsWith(".wasm")) type = "application/wasm";
+                if (path.endsWith(".js") || path.endsWith(".mjs")) type = "application/javascript";
                 if (path.endsWith(".css")) type = "text/css";
                 if (path.endsWith(".svg")) type = "image/svg+xml";
                 if (path.endsWith(".webp")) type = "image/webp";

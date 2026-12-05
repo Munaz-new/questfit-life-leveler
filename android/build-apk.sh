@@ -19,6 +19,9 @@ done
 curl -fsS "${url:?Local build server did not start}/" -o "$tmp/web/launch.html"
 cp -R .output/public/assets "$tmp/web/"
 cp -R public/gymmane/exercises/. "$tmp/web/gymmane/exercises/"
+cp -R public/gym-client "$tmp/web/"
+cp -R public/gymmane/icons "$tmp/web/gymmane/"
+find "$tmp/web/gym-client" -name '*.symbols' -delete
 aapt2 compile --dir android/res -o "$tmp/resources.zip"
 aapt2 link -I "$ANDROID_JAR" --manifest android/AndroidManifest.xml -A "$tmp/web" -o "$tmp/base.apk" "$tmp/resources.zip"
 javac --release 8 -classpath "$ANDROID_JAR" -d "$tmp/classes" android/src/app/questfit/mobile/QuestFitActivity.java
@@ -26,6 +29,6 @@ jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 d8 --min-api 24 --lib "$ANDROID_JAR" --output "$tmp/dex" "$tmp/classes.jar"
 (cd "$tmp/dex" && zip -q "$tmp/base.apk" classes.dex)
 zipalign -f 4 "$tmp/base.apk" "$tmp/aligned.apk"
-apk=downloads/QuestFit-1.13.apk
+apk=downloads/QuestFit-1.14.apk
 apksigner sign --v4-signing-enabled false --ks "$SIGNING_KEY" --ks-pass "file:$SIGNING_PASSWORD_FILE" --out "$apk" "$tmp/aligned.apk"
 apksigner verify "$apk"
