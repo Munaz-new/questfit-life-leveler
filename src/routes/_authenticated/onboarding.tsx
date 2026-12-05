@@ -1,6 +1,6 @@
 import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { MobileFrame } from "@/components/leveluplife/Shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -195,30 +195,17 @@ function Onboarding() {
                       key={m.id}
                       aria-pressed={active}
                       onClick={() => update("motivation", m.id)}
-                      style={
-                        active
-                          ? ({
-                              backgroundImage: `linear-gradient(135deg, ${m.swatch[0]}, ${m.swatch[1]})`,
-                              boxShadow: `0 0 30px -8px ${m.swatch[0]}80`,
-                            } as CSSProperties)
-                          : undefined
-                      }
                       className={`group relative overflow-hidden rounded-2xl border p-3 text-left transition ${
                         active
-                          ? "border-transparent text-black"
+                          ? "border-transparent bg-primary text-primary-foreground"
                           : "glass border-white/10 hover:border-white/20"
                       }`}
                     >
                       <div className="flex items-center justify-between">
                         <TrainingIcon name={m.id} />
-                        <div className="flex gap-1">
-                          {m.swatch.slice(0, 2).map((c) => (
-                            <span key={c} className="h-2.5 w-2.5 rounded-full ring-1 ring-white/20" style={{ backgroundColor: c }} />
-                          ))}
-                        </div>
                       </div>
                       <p className="mt-2 text-sm font-semibold leading-tight">{m.label}</p>
-                      <p className={`mt-0.5 text-[11px] leading-snug ${active ? "text-black/70" : "text-muted-foreground"}`}>
+                      <p className={`mt-0.5 text-[11px] leading-snug ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
                         “{m.identity}”
                       </p>
                     </button>
@@ -345,8 +332,6 @@ function ModePreview({ motivation }: { motivation: UserProfile["motivation"] }) 
   return (
     <div
       key={m.id}
-      data-aesthetic={m.aesthetic}
-      style={{ ...(m.vars as CSSProperties), backgroundImage: "var(--gradient-bg)" }}
       className="animate-float-up mb-3 rounded-2xl border border-white/10 p-4"
     >
       <div className="flex items-center justify-between">

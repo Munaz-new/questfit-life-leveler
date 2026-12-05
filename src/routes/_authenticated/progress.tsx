@@ -110,8 +110,8 @@ function ProgressPage() {
           const Icon = (Icons as any)[s.icon] ?? Sparkles;
           const pct = Math.min(100, (s.xp / 100) * 100);
           return (
-            <div key={s.id} className="glass relative overflow-hidden rounded-2xl border border-white/10 p-4">
-              <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-gradient-rare opacity-15 blur-2xl" />
+            <div key={s.id} className="skill-row relative py-3">
+
               <div className="relative flex items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-rare shadow-rare">
                   <Icon className="h-5 w-5 text-white" />

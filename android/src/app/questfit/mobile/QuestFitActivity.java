@@ -23,7 +23,7 @@ public final class QuestFitActivity extends Activity {
         int mask = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
         if (android.os.Build.VERSION.SDK_INT >= 26) mask |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         decor.setSystemUiVisibility(light ? decor.getSystemUiVisibility() | mask : decor.getSystemUiVisibility() & ~mask);
-        int color = light ? 0xfffafaf7 : 0xff10151c;
+        int color = light ? 0xffffffff : 0xff10151c;
         getWindow().setStatusBarColor(color);
         getWindow().setNavigationBarColor(android.os.Build.VERSION.SDK_INT >= 26 ? color : 0xff10151c);
         page.setBackgroundColor(color);
@@ -42,7 +42,7 @@ public final class QuestFitActivity extends Activity {
         setContentView(page);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.16");
+        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.17");
         settings.setDomStorageEnabled(true);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);

@@ -1,6 +1,6 @@
 import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { MobileFrame, GlassCard, SectionTitle } from "@/components/leveluplife/Shell";
 import { useApp } from "@/lib/leveluplife/store";
 import { Button } from "@/components/ui/button";
@@ -114,32 +114,19 @@ function Profile() {
             <button
               key={m.id}
               onClick={() => pickMode(m.id)}
-              style={
-                active
-                  ? ({
-                      backgroundImage: `linear-gradient(135deg, ${m.swatch[0]}, ${m.swatch[1]})`,
-                      boxShadow: `0 0 30px -8px ${m.swatch[0]}80`,
-                    } as CSSProperties)
-                  : undefined
-              }
+              aria-pressed={active}
               className={`relative overflow-hidden rounded-2xl border p-3 text-left transition ${
-                active ? "border-transparent text-black" : "glass border-white/10 hover:border-white/20"
+                active ? "bg-primary text-primary-foreground border-transparent" : "glass border-white/10 hover:border-white/20"
               } ${isLoading ? "opacity-70" : ""}`}
             >
               <div className="flex items-center justify-between">
                 <TrainingIcon name={m.id} />
                 {active ? (
-                  <Check className="h-4 w-4 text-black/70" />
-                ) : (
-                  <div className="flex gap-1">
-                    {m.swatch.slice(0, 2).map((c) => (
-                      <span key={c} className="h-2 w-2 rounded-full ring-1 ring-white/10" style={{ backgroundColor: c }} />
-                    ))}
-                  </div>
-                )}
+                  <Check className="h-4 w-4 text-primary-foreground" />
+                ) : null}
               </div>
               <p className="mt-2 text-sm font-semibold leading-tight">{m.label}</p>
-              <p className={`mt-0.5 text-[10px] leading-snug ${active ? "text-black/70" : "text-muted-foreground"}`}>
+              <p className={`mt-0.5 text-[10px] leading-snug ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
                 {m.shortTag}
               </p>
             </button>
@@ -217,9 +204,9 @@ function Profile() {
         <label className="flex flex-wrap items-center justify-between gap-3">
           Color theme
           <select className="rounded-xl border border-border bg-background px-3 py-3 text-foreground"
-            value={state.appearance ?? "default"}
+            value={state.appearance ?? "light"}
             onChange={e => setAppearance(e.target.value === "gruvbox" ? "gruvbox" : e.target.value === "light" ? "light" : "default")}>
-            <option value="default">Mode default</option>
+            <option value="default">Mode default (system)</option>
             <option value="light">Light</option>
             <option value="gruvbox">Gruvbox Dark</option>
           </select>

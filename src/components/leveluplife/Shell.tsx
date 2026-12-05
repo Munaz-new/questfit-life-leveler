@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BottomNav } from "./BottomNav";
 import { useApp } from "@/lib/leveluplife/store";
 import { Activity } from "lucide-react";
@@ -23,14 +23,10 @@ export function MobileFrame({
 }) {
   const { state } = useApp();
   const mode = previewMode ? getMode(previewMode) : modeFor(state.profile);
-  const styleVars = previewMode && (!state.appearance || state.appearance === "default") ? mode.vars as CSSProperties : undefined;
 
   return (
     <div
       data-mode={mode.id}
-      data-appearance={state.appearance ?? "default"}
-      data-aesthetic={mode.aesthetic}
-      style={styleVars}
       className={`quest-shell mode-root relative mx-auto flex min-h-screen w-full max-w-[480px] flex-col overflow-hidden ${gym ? "gym-surface" : "transition-[background-image,color] duration-500"}`}
     >
       <header className="quest-mast"><span className="studio-brand"><Activity aria-hidden="true" /> QuestFit</span><span>{mode.label}</span></header>

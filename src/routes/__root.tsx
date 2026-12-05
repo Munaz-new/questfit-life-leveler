@@ -10,8 +10,8 @@ import {
 import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { useLayoutEffect } from "react";
-import { modeFor } from "@/lib/leveluplife/modes";
+import { useLayoutEffect, useSyncExternalStore } from "react";
+
 import { AppProvider, useApp } from "../lib/leveluplife/store";
 import { Toaster } from "sonner";
 
@@ -129,20 +129,24 @@ function RootComponent() {
   );
 }
 
+const darkQuery = "(prefers-color-scheme: dark)";
+function subscribeDeviceTheme(notify: () => void) {
+  const media = window.matchMedia(darkQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 function DocumentAppearance() {
   const { state } = useApp();
-  const appearance = state.appearance ?? "default";
-  const mode = modeFor(state.profile);
+  const preference = state.appearance ?? "light";
+  const deviceDark = useSyncExternalStore(subscribeDeviceTheme, () => window.matchMedia(darkQuery).matches, () => false);
+  const appearance = preference === "default" ? (deviceDark ? "dark" : "light") : preference;
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.appearance = appearance;
-    const vars = appearance === "default" ? mode.vars : {};
-    for (const [key,value] of Object.entries(vars)) root.style.setProperty(key, String(value));
     const light = appearance === "light";
     root.style.colorScheme = light ? "light" : "dark";
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(root).getPropertyValue("--chrome").trim());
     (window as Window & {QuestFitAppearance?: {setLight(light:boolean):void}}).QuestFitAppearance?.setLight(light);
-    return () => { for (const key of Object.keys(vars)) root.style.removeProperty(key); };
-  }, [appearance, mode]);
+  }, [appearance]);
   return <Toaster theme={appearance === "light" ? "light" : "dark"} position="top-center" richColors />;
 }
