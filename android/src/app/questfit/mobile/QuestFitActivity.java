@@ -14,16 +14,35 @@ import java.net.URLConnection;
 public final class QuestFitActivity extends Activity {
     private static final String HOST = "questfit-life-leveler.vercel.app";
     private WebView page;
+    private android.view.ContextThemeWrapper webTheme;
+
+    private void applyAppearance(boolean light) {
+        int theme = light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar;
+        webTheme.setTheme(theme);
+        android.view.View decor = getWindow().getDecorView();
+        int mask = android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (android.os.Build.VERSION.SDK_INT >= 26) mask |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility(light ? decor.getSystemUiVisibility() | mask : decor.getSystemUiVisibility() & ~mask);
+        int color = light ? 0xfffafaf7 : 0xff10151c;
+        getWindow().setStatusBarColor(color);
+        getWindow().setNavigationBarColor(android.os.Build.VERSION.SDK_INT >= 26 ? color : 0xff10151c);
+        page.setBackgroundColor(color);
+    }
+
     private ValueCallback<Uri[]> pendingFile;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        page = new WebView(this);
+        webTheme = new android.view.ContextThemeWrapper(this, android.R.style.Theme_Material_NoActionBar);
+        page = new WebView(webTheme);
+        page.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void setLight(boolean light) { runOnUiThread(() -> applyAppearance(light)); }
+        }, "QuestFitAppearance");
         page.setBackgroundColor(0xff0a101b);
         setContentView(page);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.15");
+        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.16");
         settings.setDomStorageEnabled(true);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);

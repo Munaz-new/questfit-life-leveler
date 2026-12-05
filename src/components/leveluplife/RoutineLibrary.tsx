@@ -153,7 +153,7 @@ export function RoutineLibrary({ onSave }: { onSave: (value: WorkoutRoutine) => 
           <label className="block text-sm">
             <span>Routine JSON</span>
             <textarea
-              className="mt-1 w-full rounded-xl border border-[#444] bg-[#111] p-2"
+              className="mt-1 w-full rounded-xl border border-[#444] bg-background p-2"
               rows={5}
               value={text}
               onChange={(event) => setText(event.target.value)}
@@ -165,7 +165,7 @@ export function RoutineLibrary({ onSave }: { onSave: (value: WorkoutRoutine) => 
         </div>
       )}
       {feedback && (
-        <p className="text-sm text-[#ddd]" role="status">
+        <p className="text-sm text-foreground" role="status">
           {feedback}
         </p>
       )}

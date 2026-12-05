@@ -59,7 +59,7 @@ function Tools() {
         )}
         <div>
           <h1 className="text-2xl font-bold">{selected?.name ?? "Tools"}</h1>
-          <p className="text-sm text-[#aaa]">
+          <p className="text-sm text-muted-foreground">
             {selected?.description ?? `${tools.length} training calculators`}
           </p>
         </div>
@@ -80,7 +80,7 @@ function Tools() {
             >
               <Icon className="mb-2 size-10" style={{ color: tool.color }} aria-hidden="true" />
               <span className="block text-lg font-bold">{tool.name}</span>
-              <span className="block text-sm text-[#aaa]">{tool.description}</span>
+              <span className="block text-sm text-muted-foreground">{tool.description}</span>
             </button>
           ))}
         </div>

@@ -23,7 +23,7 @@ export function MobileFrame({
 }) {
   const { state } = useApp();
   const mode = previewMode ? getMode(previewMode) : modeFor(state.profile);
-  const styleVars = mode.vars as CSSProperties;
+  const styleVars = previewMode && (!state.appearance || state.appearance === "default") ? mode.vars as CSSProperties : undefined;
 
   return (
     <div

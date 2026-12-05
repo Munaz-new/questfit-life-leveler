@@ -37,7 +37,7 @@ export function ExerciseCard({
         params={{ id: ex.id }}
         className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 hover:bg-white/5"
       >
-        <div className="flex size-[52px] shrink-0 items-center justify-center rounded-[15px] bg-white/5 text-[#d9a184]">
+        <div className="flex size-[52px] shrink-0 items-center justify-center rounded-[15px] bg-white/5 text-primary">
           {art ? (
             <img src={art} alt="" loading="lazy" className="size-11 object-contain" />
           ) : (
@@ -54,7 +54,7 @@ export function ExerciseCard({
       </Link>
       <button
         type="button"
-        className="grid size-11 shrink-0 place-items-center rounded-xl text-[#d9a184] hover:bg-white/5"
+        className="grid size-11 shrink-0 place-items-center rounded-xl text-primary hover:bg-white/5"
         aria-label={`Favorite ${ex.name}`}
         aria-pressed={favorite}
         onClick={onToggleFavorite}

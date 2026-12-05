@@ -10,7 +10,9 @@ import {
 import { type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { AppProvider } from "../lib/leveluplife/store";
+import { useLayoutEffect } from "react";
+import { modeFor } from "@/lib/leveluplife/modes";
+import { AppProvider, useApp } from "../lib/leveluplife/store";
 import { Toaster } from "sonner";
 
 function NotFoundComponent() {
@@ -121,8 +123,26 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <AppProvider>
         <Outlet />
-        <Toaster theme="dark" position="top-center" richColors />
+        <DocumentAppearance />
       </AppProvider>
     </QueryClientProvider>
   );
+}
+
+function DocumentAppearance() {
+  const { state } = useApp();
+  const appearance = state.appearance ?? "default";
+  const mode = modeFor(state.profile);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.appearance = appearance;
+    const vars = appearance === "default" ? mode.vars : {};
+    for (const [key,value] of Object.entries(vars)) root.style.setProperty(key, String(value));
+    const light = appearance === "light";
+    root.style.colorScheme = light ? "light" : "dark";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(root).getPropertyValue("--chrome").trim());
+    (window as Window & {QuestFitAppearance?: {setLight(light:boolean):void}}).QuestFitAppearance?.setLight(light);
+    return () => { for (const key of Object.keys(vars)) root.style.removeProperty(key); };
+  }, [appearance, mode]);
+  return <Toaster theme={appearance === "light" ? "light" : "dark"} position="top-center" richColors />;
 }

@@ -633,19 +633,7 @@ body:has(.quest-shell) { background:#111215 }
   .quest-shell :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 }
 
-.quest-shell[data-appearance="gruvbox"] {
-  --workspace: #282828;
-  --studio-panel: #3c3836;
-  --studio-line: #665c54;
-  --background: #282828 !important;
-  --card: #3c3836 !important;
-  --foreground: #fbf1c7 !important;
-  --muted-foreground: #d5c4a1 !important;
-  --border: #665c54 !important;
-  background: var(--workspace);
-  color: var(--foreground);
-  color-scheme: dark;
-}
+
 .quest-shell[data-appearance="gruvbox"] .catalog-entry button { color: #fabd2f; }
 .quest-shell[data-appearance="gruvbox"] .catalog-entry a > div:first-child { background: #504945; }
 
@@ -693,9 +681,7 @@ body:has(.quest-shell) { background:#111215 }
 .desk-grid a,.desk-row {border:0;border-bottom:1px solid var(--studio-line);background:transparent;border-radius:0;padding:.85rem 0;box-shadow:none}
 .desk-grid a {font-size:.92rem;font-weight:550}
 .quest-shell .quest-nav a[aria-current=page],.quest-shell .quest-nav a[aria-current=page]>div {background:transparent;box-shadow:none}
-.quest-shell[data-appearance=light] {
- color-scheme:light;--workspace:#fafaf7;--background:#fafaf7;--card:#fff;--studio-panel:#f0f1ed;--foreground:#162321;--card-foreground:#162321;--muted-foreground:#50635f;--studio-line:#ccd5d1;--border:#ccd5d1;--input:#acbdb7;--primary:#006b60!important;--primary-foreground:#fff!important;--cyan-glow:#006b60!important;color:var(--foreground)
-}
+
 .quest-shell[data-appearance=light] :is(.gym-pill,select,input,textarea) {background:var(--card);color:var(--foreground)}
 .quest-shell[data-appearance=light] .desk-session {color:white}
 .quest-shell[data-appearance=light] .quest-mast {color:var(--foreground)}
@@ -705,3 +691,43 @@ body:has(.quest-shell) { background:#111215 }
 .player-guide summary {cursor:pointer;font-weight:650}
 .mission-player details:not(.player-guide) {border:0;padding:.55rem 0}
 .quest-shell[data-appearance=light] .studio-brand {color:var(--foreground)}
+
+html[data-appearance="gruvbox"] {
+  --workspace: #282828;
+  --studio-panel: #3c3836;
+  --studio-line: #665c54;
+  --background: #282828;
+  --card: #3c3836;
+  --foreground: #fbf1c7;
+  --muted-foreground: #d5c4a1;
+  --border: #665c54;
+  background: var(--workspace);
+  color: var(--foreground);
+  color-scheme: dark;
+}
+
+html[data-appearance=light] {
+ color-scheme:light;--workspace:#fafaf7;--background:#fafaf7;--card:#fff;--studio-panel:#f0f1ed;--foreground:#162321;--card-foreground:#162321;--muted-foreground:#50635f;--studio-line:#ccd5d1;--border:#ccd5d1;--input:#acbdb7;--primary:#006b60;--primary-foreground:#fff;--cyan-glow:#006b60;color:var(--foreground)
+}
+html { --chrome:#10151c; --control-edge:#84929e }
+html[data-appearance=gruvbox] { --chrome:#282828 }
+html[data-appearance=light] {
+ --chrome:#fafaf7; --control-edge:#687a76; --secondary:#e4eae7; --muted:#eef2ef; --accent:#d9eae4;
+ --secondary-foreground:var(--foreground); --accent-foreground:var(--foreground);
+ --popover:var(--card); --popover-foreground:var(--foreground); --ring:var(--primary);
+ --chart-1:#006b60; --chart-2:#245caa; --chart-3:#793fa4; --chart-4:#52670b; --chart-5:#915518;
+}
+html:is([data-appearance=light],[data-appearance=gruvbox]) .quest-shell {
+ --workspace:inherit; --studio-panel:inherit; --studio-line:inherit;
+ --foreground:inherit; --muted-foreground:inherit; background:var(--workspace); color:var(--foreground)
+}
+html[data-appearance] .quest-shell :is(select,textarea,input:not([type=range],[type=checkbox],[type=radio],[type=file])) {
+ color:var(--foreground);background-color:var(--card);border-color:var(--control-edge);color-scheme:inherit
+}
+html[data-appearance] option {background:var(--card);color:var(--foreground)}
+html[data-appearance] ::placeholder {color:var(--muted-foreground);opacity:1}
+html[data-appearance] :focus-visible {outline:2px solid var(--ring);outline-offset:2px}
+html[data-appearance] :is(input,progress) {accent-color:var(--primary)}
+html[data-appearance=light] .gym-pill:is(.gym-primary,[aria-pressed=true]) {background:var(--primary);color:var(--primary-foreground)}
+html[data-appearance=light] .catalog-entry img {background:#283431;border-radius:.4rem}
+html[data-appearance=light] body {background:var(--workspace)}

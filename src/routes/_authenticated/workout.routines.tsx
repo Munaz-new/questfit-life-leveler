@@ -75,7 +75,7 @@ function Routines() {
         <div className="mb-6 space-y-3">
           <MuscleSession active={!!state.activeSession} onStart={start} onEdit={setDraft} />
           <GymSchedule onStart={start} />
-          <h2 className="text-xs font-bold uppercase tracking-[.18em] text-[#aaa]">
+          <h2 className="text-xs font-bold uppercase tracking-[.18em] text-muted-foreground">
             Your routines
           </h2>
           <Button

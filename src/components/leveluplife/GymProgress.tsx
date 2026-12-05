@@ -78,16 +78,16 @@ export function GymProgress({ sessions }: { sessions: SummaryState[] }) {
       <div className="grid grid-cols-2 gap-3">
         {stats.map(([name, value, unit]) => (
           <div key={name} className="gym-panel p-4">
-            <p className="text-xs font-bold uppercase tracking-[.18em] text-[#aaa]">{name}</p>
+            <p className="text-xs font-bold uppercase tracking-[.18em] text-muted-foreground">{name}</p>
             <p className="mt-3 text-3xl font-bold">
-              {value.toLocaleString()} <span className="text-sm text-[#aaa]">{unit}</span>
+              {value.toLocaleString()} <span className="text-sm text-muted-foreground">{unit}</span>
             </p>
           </div>
         ))}
       </div>
       <section className="gym-panel space-y-4 p-4">
-        <h2 className="text-xs font-bold uppercase tracking-[.18em] text-[#aaa]">Muscle map</h2>
-        <div className="flex rounded-full bg-[#292929] p-1 text-xs">
+        <h2 className="text-xs font-bold uppercase tracking-[.18em] text-muted-foreground">Muscle map</h2>
+        <div className="flex rounded-full bg-secondary p-1 text-xs">
           {views.map((item) => (
             <button
               key={item}
@@ -110,7 +110,7 @@ export function GymProgress({ sessions }: { sessions: SummaryState[] }) {
             return colors[shade];
           }}
         />
-        <div className="flex items-center justify-between gap-2 text-xs text-[#aaa]">
+        <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>{view === "Untrained" ? "Recent" : view === "Recovery" ? "Recovered" : "Untouched"}</span>
           <span className="flex flex-1 gap-1">
             {colors.map((color) => (
@@ -125,7 +125,7 @@ export function GymProgress({ sessions }: { sessions: SummaryState[] }) {
             <select
               aria-label="Muscle"
               value={selected}
-              className="rounded-full bg-[#292929] px-3 py-2 capitalize"
+              className="rounded-full bg-secondary px-3 py-2 capitalize"
               onChange={(event) => setSelected(event.target.value as typeof selected)}
             >
               {gymMuscles.map((name) => (
@@ -135,7 +135,7 @@ export function GymProgress({ sessions }: { sessions: SummaryState[] }) {
               ))}
             </select>
           </label>
-          <p className="text-sm capitalize text-[#aaa]" aria-label={`${label} set count`}>
+          <p className="text-sm capitalize text-muted-foreground" aria-label={`${label} set count`}>
             {view === "Recovery" ? `${Math.round(100*recovered(selected))}% estimated recovery`
               : view === "Untrained" ? (latest.has(selected) ? `${daysSince(selected)} days since trained` : "No recorded sets")
               : `${selectedCount} ${selectedCount === 1 ? "set" : "sets"}`}

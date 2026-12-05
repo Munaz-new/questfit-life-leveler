@@ -23,8 +23,8 @@ export function GymSchedule({ onStart }: { onStart: (routine: WorkoutRoutine) =>
   return (
     <section className="mb-7 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xs font-bold uppercase tracking-[.18em] text-[#aaa]">Weekly plan</h2>
-        <div className="flex rounded-full bg-[#292929] p-1 text-sm">
+        <h2 className="text-xs font-bold uppercase tracking-[.18em] text-muted-foreground">Weekly plan</h2>
+        <div className="flex rounded-full bg-secondary p-1 text-sm">
           {(["fixed", "rotation"] as const).map((value) => (
             <button
               key={value}
@@ -42,11 +42,11 @@ export function GymSchedule({ onStart }: { onStart: (routine: WorkoutRoutine) =>
           weekdays.map((day, index) => (
             <label key={day} className="flex min-h-12 items-center justify-between gap-3">
               <span>{day}</span>
-              <span className="flex min-w-0 items-center gap-2 text-[#aaa]">
+              <span className="flex min-w-0 items-center gap-2 text-muted-foreground">
                 <select
                   aria-label={`Routine for ${day}`}
                   value={week[index]}
-                  className="min-w-0 bg-[#1c1c1c] text-right"
+                  className="min-w-0 bg-card text-right"
                   onChange={(event) =>
                     setGymSchedule({
                       ...gymSchedule,
