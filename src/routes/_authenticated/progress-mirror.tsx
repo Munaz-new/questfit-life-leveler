@@ -645,6 +645,7 @@ function MeasurementsTab({
                 </span>
                 <button
                   onClick={async () => {
+                    if (!confirm("Delete this Progress Mirror measurement permanently?")) return;
                     await deleteMeasurement(m.id);
                     onChange();
                   }}

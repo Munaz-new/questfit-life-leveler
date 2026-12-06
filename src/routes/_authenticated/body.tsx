@@ -235,6 +235,7 @@ function MeasurementBook({
               </button>
               <button
                 onClick={() => {
+                  if (!confirm("Remove this measurement from your history?")) return;
                   update((s) => ({ ...s, measures: s.measures.filter((v) => v.id !== m.id) }));
                   if (edit?.id === m.id) setEdit(null);
                 }}
