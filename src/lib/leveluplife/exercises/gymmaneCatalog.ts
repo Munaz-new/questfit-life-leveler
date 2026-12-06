@@ -60,7 +60,16 @@ const previousIds: Record<string, string> = {
 };
 const assigned = new Set<string>();
 
-export const GYM_EXERCISES: Exercise[] = catalog.map((entry) => {
+export const GYM_EXERCISES: Exercise[] = [...catalog, {
+  id: "questfit-self-resisted-curl", name: "Self-resisted curl", primary: "biceps",
+  secondary: ["forearm"], equipment: "Bodyweight", difficulty: "Beginner", art: "",
+  icon: "hand-fist", loggingMode: "reps", aliases: [], kind: "strength",
+  steps: [
+    "Stand with one elbow beside your ribs and your palm facing up.",
+    "Place your opposite hand on your forearm. Apply gentle resistance as you curl and lower.",
+    "Alternate arms, counting each curl as one repetition.",
+  ],
+}].map((entry) => {
   const previous = previousIds[entry.art];
   const id = previous && !assigned.has(previous) ? previous : `gym-${entry.id}`;
   assigned.add(id);
