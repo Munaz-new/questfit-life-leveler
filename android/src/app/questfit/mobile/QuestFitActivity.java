@@ -42,7 +42,7 @@ public final class QuestFitActivity extends Activity {
         setContentView(page);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.18-rc1");
+        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.18");
         settings.setDomStorageEnabled(true);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
