@@ -107,12 +107,13 @@ function Nutrition() {
                           </p>
                         </div>
                         <button
-                          onClick={() =>
+                          onClick={() => {
+                            if (!confirm("Remove this food entry from your diary?")) return;
                             update((s) => ({
                               ...s,
                               entries: s.entries.filter((e) => e.id !== entry.id),
-                            }))
-                          }
+                            }));
+                          }}
                           aria-label={"Remove " + entry.name}
                         >
                           Remove

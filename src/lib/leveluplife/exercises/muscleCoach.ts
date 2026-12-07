@@ -16,12 +16,15 @@ const splits: Record<string, GymMuscle[]> = {
 export const coachCatalog = GYM_EXERCISES.filter((e) => e.category.startsWith("strength_"));
 export const kitOptions = [...new Set(coachCatalog.map((e) => e.gymMane!.equipment))].sort();
 export function generatePlans(
-  muscle: GymMuscle,
+  selection: GymMuscle | GymMuscle[],
   kit: string,
   minutes: number,
   state: Pick<AppState, "profile" | "checkin" | "workoutHistory">,
   now = Date.now(),
 ) {
+  const selected = Array.isArray(selection) ? [...new Set(selection)] : [selection];
+  if (!selected.length) return [];
+  const muscle = selected[0];
   const level = state.profile?.level ?? "beginner";
   const easy = state.checkin?.sore || state.checkin?.energy === "low";
   const strength = state.profile?.primaryGoal === "build_strength";
@@ -69,6 +72,11 @@ export function generatePlans(
     .filter(([, gs]) => gs.includes(muscle))
     .slice(0, 2);
   templates.push([muscle[0].toUpperCase() + muscle.slice(1) + " Focus", [muscle]]);
+  if (selected.length > 1) {
+    templates.splice(0, templates.length, ["Selected muscles", selected], [
+      "Complementary training", [...new Set([...selected, ...templates.flatMap(([, peers]) => peers)])],
+    ]);
+  }
   if (last.size) {
     const peers = [...new Set(templates.flatMap(([, gs]) => gs))]
       .filter((g) => g !== muscle)
@@ -76,7 +84,7 @@ export function generatePlans(
         (a, b) =>
           (weekly.get(a) ?? 0) - (weekly.get(b) ?? 0) || (last.get(a) ?? 0) - (last.get(b) ?? 0),
       );
-    templates.push(["Training history mix", [muscle, ...peers.slice(0, 2)]]);
+    templates.push(["Training history mix", [...new Set([...selected, ...peers.slice(0, 2)])]]);
   }
   return templates.flatMap(([name, groups]) => {
     const ranked = [...available]
@@ -125,7 +133,7 @@ export function generatePlans(
       families.add(family(move.name));
       if (moves.length >= (easy ? 3 : level === "advanced" ? 6 : 4)) break;
     }
-    if (!moves.length) return [];
+    if (!moves.length || !selected.every((group) => targets.has(group))) return [];
     const compound = (id: string) =>
       /press|squat|deadlift|lunge|row|pull.up|push.up|chin.up/i.test(byId.get(id)?.name ?? "");
     moves.sort((a, b) => Number(compound(b.id)) - Number(compound(a.id)));

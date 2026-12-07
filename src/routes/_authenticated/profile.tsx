@@ -61,6 +61,7 @@ function Profile() {
       navigate({ to: "/auth" });
       return;
     }
+    if (!confirm("Signing out clears your QuestFit workout history, routines and preferences from this device. Continue?")) return;
     const { error } = await supabase.auth.signOut();
     if (error) {
       toast.error(error.message);

@@ -1,6 +1,7 @@
 import { gymManeArtUrl } from "@/lib/leveluplife/exercises/gymmaneArt";
 import { generatePlans } from "@/lib/leveluplife/exercises/muscleCoach";
 import { useApp } from "@/lib/leveluplife/store";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Play, Plus } from "lucide-react";
 import { GYM_EXERCISES } from "@/lib/leveluplife/exercises/gymmaneCatalog";
@@ -49,7 +50,7 @@ export function MuscleSession({
     );
   }
   const plans = muscles.length
-    ? generatePlans(muscles[muscles.length - 1], coachKit, minutes, state)
+    ? generatePlans(muscles, coachKit, minutes, state)
     : [];
   const plan = plans.find((p) => p.name === preview);
   function toggle(muscle: GymMuscle) {
@@ -100,6 +101,7 @@ export function MuscleSession({
         {muscles.length > 0 && (
           <section className="space-y-3">
             <h2 className="font-semibold">Recommended workouts</h2>
+            {active && <Link className="block underline" to="/workout/play">Resume your current workout to finish it before starting another.</Link>}
             <div className="flex flex-wrap gap-2">
               <select
                 aria-label="Recommendation equipment"
@@ -145,11 +147,11 @@ export function MuscleSession({
                   </p>
                   <p className="text-sm text-muted-foreground">{p.reason}</p>
                   <div className="flex gap-4 py-2">
-                    <button onClick={() => setPreview(preview === p.name ? "" : p.name)}>
+                    <button className="min-h-11" aria-expanded={preview === p.name} onClick={() => setPreview(preview === p.name ? "" : p.name)}>
                       Preview
                     </button>
                     <button
-                      className="font-semibold text-primary"
+                      className="min-h-11 font-semibold text-primary disabled:opacity-50"
                       disabled={active}
                       onClick={() => onStart(asRoutine())}
                     >

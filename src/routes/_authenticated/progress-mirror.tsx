@@ -407,10 +407,15 @@ function UploadSheet({
   const [confidence, setConfidence] = useState(3);
   const [busy, setBusy] = useState(false);
 
-  function pick(f: File | null) {
-    setFile(f);
-    setPreview(f ? URL.createObjectURL(f) : null);
-  }
+  useEffect(() => {
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
 
   async function save() {
     if (!file) return toast.error("Choose a photo first");
@@ -449,7 +454,7 @@ function UploadSheet({
           type="file"
           accept="image/*"
           className="hidden"
-          onChange={(e) => pick(e.target.files?.[0] ?? null)}
+          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
         />
         <button
           onClick={() => fileRef.current?.click()}
@@ -645,6 +650,7 @@ function MeasurementsTab({
                 </span>
                 <button
                   onClick={async () => {
+                    if (!confirm("Delete this Progress Mirror measurement permanently?")) return;
                     await deleteMeasurement(m.id);
                     onChange();
                   }}

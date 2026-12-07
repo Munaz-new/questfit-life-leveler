@@ -66,7 +66,7 @@ function Briefing() {
         </GlassCard>
         <div className="grid grid-cols-2 gap-3">
           <Button
-            onClick={() => clearActiveSession()}
+            onClick={() => { if (confirm("Discard this unfinished workout and its logged sets?")) clearActiveSession(); }}
             variant="outline"
             className="glass h-12 rounded-2xl border-white/10"
           >
