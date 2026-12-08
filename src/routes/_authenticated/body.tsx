@@ -1,12 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { useApp } from "@/lib/leveluplife/store";
 import { MobileFrame } from "@/components/leveluplife/Shell";
 import { todayKey, useDeviceRecord } from "@/lib/wellness/storage";
 import "@/components/wellness/Wellness.css";
 
 export const Route = createFileRoute("/_authenticated/body")({
-  validateSearch: (search): { entry?: "weight" | "measurements" } => ({
-    entry: search.entry === "weight" || search.entry === "measurements" ? search.entry : undefined,
+  validateSearch: (search): { entry?: "weight" | "measurements" | "sleep" } => ({
+    entry:
+      search.entry === "weight" || search.entry === "measurements" || search.entry === "sleep"
+        ? search.entry
+        : undefined,
   }),
   head: () => ({ meta: [{ title: "Body measurements — QuestFit" }] }),
   component: Measurements,
@@ -65,7 +69,7 @@ function Measurements() {
   return (
     <MeasurementBook
       key={entry}
-      initialMetric={entry === "measurements" ? "waist" : "weight"}
+      initialMetric={entry === "measurements" ? "waist" : entry === "sleep" ? "sleep" : "weight"}
       data={data}
       update={update}
     />
@@ -81,6 +85,7 @@ function MeasurementBook({
   data: Records;
   update: (fn: (records: Records) => Records) => boolean;
 }) {
+  const { creditSleepLog } = useApp();
   const [id, setId] = useState(initialMetric);
   const [date, setDate] = useState(todayKey);
   const [edit, setEdit] = useState<Measurement | null>(null);
@@ -155,6 +160,7 @@ function MeasurementBook({
                   : [...s.measures, entry],
               }))
             ) {
+              if (entry.metric === "sleep") creditSleepLog(entry.id, entry.date, entry.value);
               setEdit(null);
               f.reset();
             }

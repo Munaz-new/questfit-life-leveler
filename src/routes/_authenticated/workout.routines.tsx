@@ -19,7 +19,6 @@ export const Route = createFileRoute("/_authenticated/workout/routines")({
 });
 
 const moveById = new Map(ROUTINE_MOVES.map((move) => [move.id, move]));
-const selectClass = "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm";
 
 function Routines() {
   const navigate = useNavigate();
@@ -183,7 +182,7 @@ function RoutineEditor({
             <span id="routine-exercise-label">Exercise</span>
             <select
               aria-labelledby="routine-exercise-label"
-              className={selectClass}
+              className="quest-select w-full text-sm"
               value={selected}
               onChange={(event) => setSelected(event.target.value)}
             >

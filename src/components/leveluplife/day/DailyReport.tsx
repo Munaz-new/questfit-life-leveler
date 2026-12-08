@@ -111,7 +111,7 @@ export function DailyReport({
           onClick={() =>
             ready && onSubmit({ energy: energy!, timeMin: timeMin!, physical: physical! })
           }
-          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--cyan-glow)] py-3 text-sm font-semibold text-black transition disabled:opacity-40"
+          className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--cyan-glow)] py-3 text-sm font-semibold text-[var(--primary-foreground)] transition disabled:opacity-40"
         >
           <Sparkles className="h-4 w-4" />
           {submitLabel ?? "Build my day"}

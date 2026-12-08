@@ -1,3 +1,4 @@
+import { muscleLabel } from "@/lib/leveluplife/exercises/muscleLabel";
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { differenceInCalendarDays, parseISO, startOfWeek, subDays, format } from "date-fns";
@@ -56,7 +57,7 @@ export function GymProgress({ sessions }: { sessions: SummaryState[] }) {
   const daysSince = (m: GymMuscle) => latest.has(m) ? differenceInCalendarDays(now,parseISO(latest.get(m)!)) : Infinity;
   const recovered = (m: GymMuscle) => Math.max(0,1-(fatigue.get(m) ?? 0)/8);
   const selectedCount = counts.get(selected) ?? 0;
-  const label = selected === "lowerback" ? "Lower back" : selected;
+  const label = muscleLabel(selected);
   const suggestions = EXERCISES.filter(ex => ex.primaryMuscles.some(m => gymMuscleGroups[m] === selected)).slice(0, 4);
   const stats = [
     ["Sessions", sessions.length, ""],
@@ -125,12 +126,12 @@ export function GymProgress({ sessions }: { sessions: SummaryState[] }) {
             <select
               aria-label="Muscle"
               value={selected}
-              className="rounded-full bg-secondary px-3 py-2 capitalize"
+              className="rounded-full bg-secondary px-3 py-2"
               onChange={(event) => setSelected(event.target.value as typeof selected)}
             >
               {gymMuscles.map((name) => (
                 <option key={name} value={name}>
-                  {name === "lowerback" ? "Lower back" : name}
+                  {muscleLabel(name)}
                 </option>
               ))}
             </select>

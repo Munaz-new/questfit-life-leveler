@@ -164,7 +164,6 @@ export function generateDay(
     protocolId,
     durationSec: workoutMin * 60,
     stat: mobilityFocused ? "flexibility" : "strength",
-    skillId: mobilityFocused ? "flex" : "discipline",
     verifiable: true,
     done: false,
   };
@@ -181,7 +180,6 @@ export function generateDay(
         icon: "Wind",
         durationSec: 120,
         stat: "recovery",
-        skillId: "posture",
         verifiable: true,
         done: false,
       }
@@ -195,7 +193,6 @@ export function generateDay(
         icon: "Sparkles",
         durationSec: mobilitySec,
         stat: "flexibility",
-        skillId: "flex",
         verifiable: true,
         done: false,
       };
@@ -241,7 +238,6 @@ export function generateDay(
     icon: "Footprints",
     durationSec: walkMin * 60,
     stat: "stamina",
-    skillId: "endurance",
     verifiable: false,
     done: false,
   };
@@ -256,7 +252,6 @@ export function generateDay(
     icon: "ShieldCheck",
     durationSec: 90,
     stat: "flexibility",
-    skillId: "posture",
     verifiable: true,
     done: false,
   };

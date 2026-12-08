@@ -8,7 +8,10 @@ import { exerciseById } from "../exercises/library";
 import type { DayHistory, DayRecord, StatKey } from "./types";
 import { activeDaysThisWeek } from "./rules";
 
-export function buildHistory(state: AppState, daysSinceLastWorkout: number): DayHistory {
+export function buildHistory(
+  state: AppState,
+  workout: Pick<DayHistory, "streak" | "daysSinceLastWorkout">,
+): DayHistory {
   const recentPatterns = Array.from(
     new Set(
       state.lastMoves
@@ -17,8 +20,8 @@ export function buildHistory(state: AppState, daysSinceLastWorkout: number): Day
     ),
   );
   return {
-    streak: state.streak,
-    daysSinceLastWorkout,
+    streak: workout.streak,
+    daysSinceLastWorkout: workout.daysSinceLastWorkout,
     sittingHoursToday: state.sittingHoursToday,
     adaptiveBoost: state.adaptiveBoost,
     recentCompletion: state.recentCompletion,

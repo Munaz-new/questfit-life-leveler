@@ -1,3 +1,4 @@
+import { muscleLabel } from "@/lib/leveluplife/exercises/muscleLabel";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { MobileFrame, GlassCard, SectionTitle } from "@/components/leveluplife/Shell";
@@ -109,9 +110,9 @@ function Detail() {
         <div className="mt-3 flex flex-wrap gap-1.5 text-[11px]">
           {[...new Set([...ex.primaryMuscles, ...ex.secondaryMuscles])].map(m => (
             <Link key={m} to="/exercises" search={{ muscle: m, exclude: ex.id }}
-              aria-label={`Explore other ${m.replaceAll("_", " ")} exercises`}
-              className="inline-flex min-h-11 items-center rounded-xl bg-primary/10 px-3 text-sm font-semibold capitalize text-primary">
-              {m.replaceAll("_", " ")} →
+              aria-label={`Explore other ${muscleLabel(m)} exercises`}
+              className="inline-flex min-h-11 items-center rounded-xl bg-primary/10 px-3 text-sm font-semibold text-primary">
+              {muscleLabel(m)} →
             </Link>
           ))}
         </div>

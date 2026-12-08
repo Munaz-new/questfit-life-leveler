@@ -29,6 +29,6 @@ jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 d8 --min-api 24 --lib "$ANDROID_JAR" --output "$tmp/dex" "$tmp/classes.jar"
 (cd "$tmp/dex" && zip -q "$tmp/base.apk" classes.dex)
 zipalign -f 4 "$tmp/base.apk" "$tmp/aligned.apk"
-apk=downloads/QuestFit-1.18.apk
+apk=downloads/QuestFit-1.25.apk
 apksigner sign --v4-signing-enabled false --ks "$SIGNING_KEY" --ks-pass "file:$SIGNING_PASSWORD_FILE" --out "$apk" "$tmp/aligned.apk"
 apksigner verify "$apk"

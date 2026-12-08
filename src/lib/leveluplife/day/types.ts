@@ -46,8 +46,6 @@ export interface DailyMission {
   protocolId?: ProtocolId;
   /** Attribute this mission feeds. */
   stat: StatKey;
-  /** Skill id in `state.skills` that this mission advances (optional). */
-  skillId?: string;
   /**
    * True only when the app itself can observe the action (a completed
    * player session, a finished in-app timer). False = honest self-report.

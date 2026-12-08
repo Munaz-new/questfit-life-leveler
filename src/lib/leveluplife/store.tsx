@@ -3,6 +3,7 @@ import { legacyJournalEntries, type JournalEntry } from "./journal";
 import {
   createContext,
   useContext,
+  useCallback,
   useEffect,
   useMemo,
   useState,
@@ -14,8 +15,6 @@ import type {
   Checkin,
   GymSchedule,
   Quest,
-  SkillState,
-  Stats,
   SetPerformance,
   SummaryState,
   UserProfile,
@@ -24,8 +23,15 @@ import type {
 import { defaultQuestsFor, defaultSkills, defaultStats } from "./data";
 import type { Session } from "./engine/builder";
 import { estimateCalories, parseTarget, xpForMove } from "./engine/xp";
+import { xpCurve } from "./hunterRanks";
 import { generateDay, recalibrateDay } from "./day/engine";
 import { buildHistory } from "./day/history";
+import {
+  creditMissionProgress, creditProgress, creditSleepProgress, creditWorkoutProgress, habitReward,
+  questHabits, restoreProgressionClaims, type ProgressionWorkout,
+} from "./progression";
+import { scheduledRoutineId } from "./scheduledRoutine";
+import { getWorkoutActivity, workoutDateKey, workoutScheduleHistory } from "./workoutActivity";
 import type { AdaptiveInput, DailyMission, DailyPlan, DayRecord } from "./day/types";
 
 const STORAGE_KEY = "leveluplife.v1";
@@ -61,26 +67,36 @@ function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-function daysBetween(from: string | null, to: string): number {
-  if (!from) return 99;
-  const a = new Date(from + "T00:00:00").getTime();
-  const b = new Date(to + "T00:00:00").getTime();
-  return Math.max(0, Math.round((b - a) / 86_400_000));
-}
-
-function xpCurve(level: number) {
-  return 100 + level * 50;
-}
-
 function flattenSession(s: Session): string[] {
   return [...s.warmup, ...s.main, ...s.cooldown].map((m) => m.id);
+}
+
+function completedPositions(active: ActiveSessionState): number[] {
+  if (active.completedPositions) return active.completedPositions;
+  const remaining = new Set(active.completed);
+  return active.order.flatMap((id, index) => remaining.delete(id) ? [index] : []);
+}
+
+function trackWorkingSet(active: ActiveSessionState, performance?: SetPerformance) {
+  const positions = active.workingPositions ?? completedPositions(active);
+  if (performance?.kind === "Warm-up" || positions.includes(active.cursor)) return positions;
+  return [...positions, active.cursor];
 }
 
 function restoreActiveSession(active: ActiveSessionState | null | undefined): ActiveSessionState | null {
   if (!active) return null;
   const available = (id: string) => Boolean(exerciseById(id));
   if (active.order.every(available)) return active;
-  const order = active.order.filter(available);
+  const positionMap = new Map<number, number>();
+  const order = active.order.filter((id, index) => {
+    if (!available(id)) return false;
+    positionMap.set(index, positionMap.size);
+    return true;
+  });
+  const remap = (positions: number[]) => positions
+    .filter((index) => positionMap.has(index))
+    .map((index) => positionMap.get(index)!);
+  const positions = remap(completedPositions(active));
   const cursor = active.order.slice(0, active.cursor).filter(available).length;
   if (cursor >= order.length) return null;
   const currentAvailable = available(active.order[active.cursor]);
@@ -88,7 +104,9 @@ function restoreActiveSession(active: ActiveSessionState | null | undefined): Ac
   for (const phase of ["warmup", "main", "cooldown"] as const) {
     session[phase] = session[phase].filter(move => available(move.id));
   }
-  return { ...active, session, order, cursor,
+  return { ...active, session, order, cursor, completedPositions: positions,
+    completed: positions.map((position) => order[position]),
+    workingPositions: active.workingPositions && remap(active.workingPositions),
     currentSet: currentAvailable ? active.currentSet : 1,
     inRest: currentAvailable && active.inRest };
 }
@@ -105,24 +123,9 @@ function addXp(xp: number, level: number, gain: number): { xp: number; level: nu
   return { xp: x, level: l };
 }
 
-/** RPG payout for a finished mission: XP, one stat point, optional skill XP. */
-function rewardFor(
-  s: AppState,
-  mission: DailyMission,
-): Pick<AppState, "xp" | "level" | "stats" | "skills"> {
-  const { xp, level } = addXp(s.xp, s.level, mission.xp);
-  const stats: Stats = { ...s.stats, [mission.stat]: (s.stats[mission.stat] ?? 0) + 1 };
-  const skills: SkillState[] = mission.skillId
-    ? s.skills.map((sk) => {
-        if (sk.id !== mission.skillId) return sk;
-        const nextXp = sk.xp + Math.round(mission.xp / 2);
-        const cap = 50 + sk.level * 25;
-        return nextXp >= cap
-          ? { ...sk, level: sk.level + 1, xp: nextXp - cap }
-          : { ...sk, xp: nextXp };
-      })
-    : s.skills;
-  return { xp, level, stats, skills };
+function creditDailyMission(state: AppState, mission: DailyMission, date: string): AppState {
+  const rewarded = creditMissionProgress(state, mission, date);
+  return rewarded === state ? state : { ...rewarded, ...addXp(state.xp, state.level, mission.xp) };
 }
 
 function recordFor(plan: DailyPlan): DayRecord {
@@ -150,7 +153,9 @@ interface Ctx {
   submitDailyReport: (input: Omit<AdaptiveInput, "date">) => void;
   /** Re-run the engine for the still-open missions only. */
   recalibrateToday: (input?: Omit<AdaptiveInput, "date">) => void;
-  completeMission: (id: string) => void;
+  completeMission: (id: string, date: string) => void;
+  creditSleepLog: (entryId: string, date: string, hours: number) => void;
+  syncStudioWorkouts: (workouts: ProgressionWorkout[]) => void;
   logWater: () => void;
   startMission: (s: Session, opts?: { forceProtocol?: string }) => void;
   clearActiveSession: () => void;
@@ -159,8 +164,9 @@ interface Ctx {
   bumpSet: (performance?: SetPerformance) => void;
   enterRest: () => void;
   exitRest: () => void;
-  finishMission: () => SummaryState;
+  finishMission: () => void;
   daysSinceLastWorkout: number;
+  workoutActivity: ReturnType<typeof getWorkoutActivity>;
   saveRoutine: (routine: WorkoutRoutine) => void;
   deleteRoutine: (id: string) => void;
   toggleFavoriteExercise: (id: string) => void;
@@ -177,24 +183,52 @@ interface Ctx {
 const AppCtx = createContext<Ctx | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AppState>(initialState);
+  const [savedState, setState] = useState<AppState>(initialState);
+  const [workoutDate, setWorkoutDate] = useState(() => workoutDateKey());
+  const [dailyDate, setDailyDate] = useState(today);
+  const { workoutHistory, gymSchedule, workoutScheduleHistory: scheduleHistory } = savedState;
+  const workoutActivity = useMemo(() => getWorkoutActivity({
+    workoutHistory, gymSchedule, workoutScheduleHistory: scheduleHistory,
+  }, workoutDate), [workoutHistory, gymSchedule, scheduleHistory, workoutDate]);
+  const state = useMemo(() => ({
+    ...savedState,
+    streak: workoutActivity.streak,
+    lastSessionDate: workoutActivity.lastSessionDate,
+  }), [savedState, workoutActivity]);
+
+  useEffect(() => {
+    const refresh = () => {
+      setWorkoutDate(workoutDateKey());
+      setDailyDate(today());
+    };
+    const timer = window.setInterval(refresh, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   const [hydrated, setHydrated] = useState(false);
+  const syncStudioWorkouts = useCallback((workouts: ProgressionWorkout[]) => {
+    setState((s) => workouts.reduce(creditWorkoutProgress, s));
+  }, []);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<AppState>;
-        setState({
+        setState(restoreProgressionClaims({
           ...initialState,
           ...parsed,
+          stats: { ...initialState.stats, ...parsed.stats },
           activeSession: restoreActiveSession(parsed.activeSession),
           favoriteExerciseIds: (parsed.favoriteExerciseIds ?? []).filter(id => exerciseById(id)),
           routines: (parsed.routines ?? []).map(routine => ({
             ...routine, exercises: routine.exercises.filter(move => exerciseById(move.id)),
           })),
           workoutHistory: parsed.workoutHistory ?? (parsed.lastSummary ? [parsed.lastSummary] : []),
-        });
+        }));
       }
     } catch {}
     setHydrated(true);
@@ -209,34 +243,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!hydrated) return;
-    const t = today();
-    if (state.checkin && state.checkin.date !== t) {
+    if (state.checkin && state.checkin.date !== today()) {
       setState((s) => ({ ...s, checkin: null, sittingHoursToday: 0 }));
     }
-  }, [hydrated, state.checkin]);
+  }, [dailyDate, hydrated, state.checkin]);
 
   // Day rollover: archive yesterday's plan into history, then clear it.
   useEffect(() => {
     if (!hydrated) return;
-    const t = today();
-    if (state.dailyPlan && state.dailyPlan.date !== t) {
+    const currentDate = today();
+    if (state.dailyPlan && state.dailyPlan.date !== currentDate) {
       setState((s) => {
-        if (!s.dailyPlan || s.dailyPlan.date === t) return s;
+        if (!s.dailyPlan || s.dailyPlan.date === currentDate) return s;
         const records = [...s.dayRecords.filter((r) => r.date !== s.dailyPlan!.date), recordFor(s.dailyPlan)].slice(-14);
         return { ...s, dayRecords: records, dailyPlan: null, adaptiveInput: null };
       });
     }
-  }, [hydrated, state.dailyPlan]);
+  }, [dailyDate, hydrated, state.dailyPlan]);
 
   const value = useMemo<Ctx>(() => {
     const xpForNextLevel = xpCurve(state.level);
-    const daysSinceLastWorkout = daysBetween(state.lastSessionDate, today());
     return {
       hydrated,
       state,
       xpForNextLevel,
       progressPct: Math.min(100, Math.round((state.xp / xpForNextLevel) * 100)),
-      daysSinceLastWorkout,
+      daysSinceLastWorkout: workoutActivity.daysSinceLastWorkout,
+      workoutActivity,
       setProfile: (p) => {
         // Seed the demonstration gender preference from onboarding.
         if (typeof window !== "undefined") {
@@ -248,7 +281,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           profile: p,
           onboarded: true,
           quests: s.quests.length ? s.quests : defaultQuestsFor(p),
-          streak: s.streak || 1,
         }));
       },
       setMotivation: (m) =>
@@ -275,15 +307,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
             level += 1;
             cap = xpCurve(level);
           }
-          return { ...s, quests: newQuests, xp, level };
+          const next = { ...s, quests: newQuests, xp, level };
+          const habit = questHabits[q.id];
+          return habit ? creditProgress(next, habitReward(habit, today(), q.title)) : next;
         }),
       setCheckin: (c) => setState((s) => ({ ...s, checkin: { ...c, date: today() } })),
       submitDailyReport: (partial) =>
         setState((s) => {
           if (!s.profile) return s;
           const input: AdaptiveInput = { ...partial, date: today() };
-          const history = buildHistory(s, daysBetween(s.lastSessionDate, today()));
-          return { ...s, adaptiveInput: input, dailyPlan: generateDay(s.profile, input, history) };
+          const history = buildHistory(s, getWorkoutActivity(s, workoutDateKey()));
+          const dailyPlan = s.dailyPlan?.date === input.date
+            ? recalibrateDay(s.profile, s.dailyPlan, input, history)
+            : generateDay(s.profile, input, history);
+          return { ...s, adaptiveInput: input, dailyPlan };
         }),
       recalibrateToday: (partial) =>
         setState((s) => {
@@ -291,25 +328,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const base = partial ?? s.adaptiveInput;
           if (!base) return s;
           const input: AdaptiveInput = { ...base, date: today() };
-          const history = buildHistory(s, daysBetween(s.lastSessionDate, today()));
-          const plan = s.dailyPlan
+          const history = buildHistory(s, getWorkoutActivity(s, workoutDateKey()));
+          const plan = s.dailyPlan?.date === input.date
             ? recalibrateDay(s.profile, s.dailyPlan, input, history)
             : generateDay(s.profile, input, history);
           return { ...s, adaptiveInput: input, dailyPlan: plan };
         }),
-      completeMission: (id) =>
+      completeMission: (id, date) => {
+        const currentDate = today();
         setState((s) => {
           const plan = s.dailyPlan;
           const mission = plan?.missions.find((m) => m.id === id);
-          if (!plan || !mission || mission.done) return s;
+          if (date !== currentDate || plan?.date !== date || !mission || mission.done ||
+              mission.kind === "workout" || mission.kind === "hydration") return s;
           const missions = plan.missions.map((m) => (m.id === id ? { ...m, done: true } : m));
-          return { ...s, dailyPlan: { ...plan, missions }, ...rewardFor(s, mission) };
-        }),
-      logWater: () =>
+          return creditDailyMission({ ...s, dailyPlan: { ...plan, missions } }, mission, date);
+        });
+      },
+      logWater: () => {
+        const date = today();
         setState((s) => {
           const plan = s.dailyPlan;
           const mission = plan?.missions.find((m) => m.kind === "hydration");
-          if (!plan || !mission || mission.done) return s;
+          if (plan?.date !== date || !mission || mission.done) return s;
           const target = mission.target ?? 6;
           const progress = Math.min(target, (mission.progress ?? 0) + 1);
           const done = progress >= target;
@@ -317,26 +358,39 @@ export function AppProvider({ children }: { children: ReactNode }) {
             m.id === mission.id ? { ...m, progress, done } : m,
           );
           const next = { ...s, dailyPlan: { ...plan, missions } };
-          return done ? { ...next, ...rewardFor(s, mission) } : next;
-        }),
+          return done ? creditDailyMission(next, mission, date) : next;
+        });
+      },
+      creditSleepLog: (entryId, date, hours) => {
+        const currentDate = workoutDateKey();
+        setState((s) => creditSleepProgress(s, entryId, date, hours, currentDate));
+      },
+      syncStudioWorkouts,
       logSitting: (h) =>
         setState((s) => ({ ...s, sittingHoursToday: Math.max(0, Math.min(16, h)) })),
-      startMission: (session, opts) =>
+      startMission: (session, opts) => {
+        const activityId = `workout:${crypto.randomUUID()}`;
+        const startedAt = Date.now();
         setState((s) => {
+          if (s.activeSession) return s;
           const order = flattenSession(session);
           const active: ActiveSessionState = {
-            startedAt: Date.now(),
+            activityId,
+            startedAt,
             order,
             cursor: 0,
             currentSet: 1,
             inRest: false,
             completed: [],
+            completedPositions: [],
+            workingPositions: [],
             skipped: [],
             forceProtocol: opts?.forceProtocol,
             session,
           };
           return { ...s, activeSession: active };
-        }),
+        });
+      },
       clearActiveSession: () => setState((s) => ({ ...s, activeSession: null })),
       enterRest: () =>
         setState((s) =>
@@ -361,16 +415,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const a = s.activeSession;
           if (!a || a.inRest) return s;
           const loggedSets = [...(a.loggedSets ?? []), { exerciseId: a.order[a.cursor], ...performance }];
-          return { ...s, activeSession: { ...a, loggedSets, currentSet: a.currentSet + 1 } };
+          const workingPositions = trackWorkingSet(a, performance);
+          return { ...s, activeSession: {
+            ...a, loggedSets, workingPositions, currentSet: a.currentSet + 1,
+          } };
         }),
       completeCurrentMove: (performance) =>
         setState((s) => {
           const a = s.activeSession;
           if (!a || a.inRest) return s;
           const id = a.order[a.cursor];
-          if (a.completed.includes(id)) return s;
+          const positions = completedPositions(a);
+          if (positions.includes(a.cursor)) return s;
           const loggedSets = [...(a.loggedSets ?? []), { exerciseId: id, ...performance }];
-          return { ...s, activeSession: { ...a, loggedSets, completed: [...a.completed, id], currentSet: 1 } };
+          return { ...s, activeSession: {
+            ...a, loggedSets, completed: [...a.completed, id],
+            workingPositions: trackWorkingSet(a, performance),
+            completedPositions: [...positions, a.cursor], currentSet: 1,
+          } };
         }),
       skipCurrentMove: () =>
         setState((s) => {
@@ -380,25 +442,31 @@ export function AppProvider({ children }: { children: ReactNode }) {
           return { ...s, activeSession: { ...a, skipped: [...a.skipped, id], currentSet: 1 } };
         }),
       finishMission: () => {
-        // Compute summary against the latest state, then commit it.
-        let summary!: SummaryState;
+        const finishedAt = new Date();
+        const date = workoutDateKey(finishedAt);
+        const planDate = finishedAt.toISOString().slice(0, 10);
         setState((s) => {
           const a = s.activeSession;
           if (!a) return s;
+          const activityId = a.activityId ?? `workout:legacy:${a.startedAt}:${a.session.id}`;
+          if (s.workoutHistory.some((workout) => workout.activityId === activityId)) {
+            return { ...s, activeSession: null };
+          }
           const allMoves = [...a.session.warmup, ...a.session.main, ...a.session.cooldown];
-          const completedSet = new Set(a.completed);
-          const completedMoves = allMoves.filter((m) => completedSet.has(m.id));
+          const completedSet = new Set(completedPositions(a));
+          const completedMoves = allMoves.filter((_, index) => completedSet.has(index));
           const completionPct = allMoves.length ? completedMoves.length / allMoves.length : 0;
           const partial = completionPct < 0.7;
-          // XP: full for completed; 25% consolation if partial overall (still only on completed moves).
+          // XP: full for completed; 50% consolation if partial overall (still only on completed moves).
           let xpEarned = completedMoves.reduce((sum, m) => sum + xpForMove(m), 0);
           if (partial) xpEarned = Math.round(xpEarned * 0.5);
-          const durationSec = Math.round((Date.now() - a.startedAt) / 1000);
+          const durationSec = Math.round((finishedAt.getTime() - a.startedAt) / 1000);
           const patternHits: Record<string, number> = {};
           for (const m of completedMoves) patternHits[m.pattern] = (patternHits[m.pattern] ?? 0) + 1;
 
-          summary = {
-            date: today(),
+          const summary: SummaryState = {
+            activityId,
+            date,
             loggedSets: a.loggedSets ?? [],
             protocolId: a.session.protocolId,
             protocolName: a.session.protocolName,
@@ -422,17 +490,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
             cap = xpCurve(level);
           }
 
-          // Streak — only count as workout day if ≥70% completion.
-          const t = today();
-          let streak = s.streak;
-          let lastSessionDate = s.lastSessionDate;
-          if (!partial) {
-            const gap = daysBetween(s.lastSessionDate, t);
-            streak = s.lastSessionDate === t ? s.streak : s.streak + (gap <= 1 ? 1 : 0);
-            streak = Math.max(1, streak);
-            lastSessionDate = t;
-          }
-
           // Quests: only credit the daily workout quest on full sessions.
           const quests = !partial
             ? s.quests.map((q) => (q.id === "workout" ? { ...q, done: true } : q))
@@ -445,32 +502,37 @@ export function AppProvider({ children }: { children: ReactNode }) {
           else if (recent.slice(-2).every((p) => p <= 0.5)) boost = -1;
           else if (recent.length >= 2 && recent.slice(-2).every((p) => p >= 0.7)) boost = 0;
 
-          // The Your Day workout mission is credited by the player itself.
-          // XP already came from the session, so only the stat/skill lands here.
-          const workoutMission = s.dailyPlan?.missions.find((m) => m.kind === "workout");
-          const creditWorkout = Boolean(s.dailyPlan && workoutMission && !workoutMission.done && !partial);
-          const stats: Stats = creditWorkout && workoutMission
-            ? { ...s.stats, [workoutMission.stat]: (s.stats[workoutMission.stat] ?? 0) + 1 }
-            : s.stats;
-          const dailyPlan: DailyPlan | null =
-            creditWorkout && s.dailyPlan
-              ? {
-                  ...s.dailyPlan,
-                  missions: s.dailyPlan.missions.map((m) =>
-                    m.kind === "workout" ? { ...m, done: true } : m,
-                  ),
-                }
-              : s.dailyPlan;
+          const plan = s.dailyPlan;
+          const workoutMission = plan?.missions.find((m) =>
+            m.kind === "workout" && m.protocolId === summary.protocolId && !m.done,
+          );
+          const dailyPlan = !partial && plan?.date === planDate && workoutMission
+            ? { ...plan, missions: plan.missions.map((m) =>
+                m.id === workoutMission.id ? { ...m, done: true } : m,
+              ) }
+            : plan;
+          const working = new Set(a.workingPositions ?? completedSet);
+          const exercises = partial ? [] : a.session.main.flatMap((move, index) => {
+            const position = index + a.session.warmup.length;
+            if (!completedSet.has(position) || !working.has(position)) return [];
+            const exercise = exerciseById(move.id);
+            return exercise ? [exercise] : [];
+          });
+          const scheduledId = scheduledRoutineId(s, finishedAt);
+          const progressed = creditWorkoutProgress(s, {
+            id: activityId,
+            date,
+            label: summary.protocolName,
+            exercises,
+            scheduled: Boolean(scheduledId && summary.protocolId === `routine-${scheduledId}`),
+          });
 
           return {
-            ...s,
+            ...progressed,
             xp,
             level,
-            streak,
-            lastSessionDate,
             lastMoves: a.order,
             quests,
-            stats,
             dailyPlan,
             adaptiveBoost: boost,
             recentCompletion: recent,
@@ -479,7 +541,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
             workoutHistory: [summary, ...s.workoutHistory],
           };
         });
-        return summary;
       },
       saveRoutine: (routine) =>
         setState((s) => ({
@@ -489,15 +550,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
             : [...s.routines, routine],
         })),
       deleteRoutine: (id) =>
-        setState((s) => ({
-          ...s,
-          routines: s.routines.filter((routine) => routine.id !== id),
-          gymSchedule: {
+        setState((s) => {
+          const gymSchedule = {
             ...s.gymSchedule,
             week: s.gymSchedule.week.map((value) => (value === id ? "" : value)),
             rotation: s.gymSchedule.rotation.filter((value) => value !== id),
-          },
-        })),
+          };
+          return {
+            ...s,
+            routines: s.routines.filter((routine) => routine.id !== id),
+            gymSchedule,
+            workoutScheduleHistory: workoutScheduleHistory(s, gymSchedule, workoutDateKey()),
+          };
+        }),
       toggleFavoriteExercise: (id) =>
         setState((s) => ({
           ...s,
@@ -505,7 +570,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
             ? s.favoriteExerciseIds.filter((favorite) => favorite !== id)
             : [...s.favoriteExerciseIds, id],
         })),
-      setGymSchedule: (gymSchedule) => setState((s) => ({ ...s, gymSchedule })),
+      setGymSchedule: (gymSchedule) => setState((s) => ({
+        ...s,
+        gymSchedule,
+        workoutScheduleHistory: workoutScheduleHistory(s, gymSchedule, workoutDateKey()),
+      })),
       setMuscleTarget: (muscle, sets) => setState(s => ({ ...s, muscleTargets: { ...s.muscleTargets, [muscle]: sets } })),
       saveJournalEntry: (entry) => setState((s) => {
         const current = s.journalEntries ?? legacyJournalEntries(s.journalNotes);
@@ -522,7 +591,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState(initialState);
       },
     };
-  }, [state, hydrated]);
+  }, [state, hydrated, workoutActivity, syncStudioWorkouts]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

@@ -143,10 +143,10 @@ function DocumentAppearance() {
   useLayoutEffect(() => {
     const root = document.documentElement;
     root.dataset.appearance = appearance;
-    const light = appearance === "light";
+    const light = appearance === "light" || appearance === "apple-light";
     root.style.colorScheme = light ? "light" : "dark";
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(root).getPropertyValue("--chrome").trim());
     (window as Window & {QuestFitAppearance?: {setLight(light:boolean):void}}).QuestFitAppearance?.setLight(light);
   }, [appearance]);
-  return <Toaster theme={appearance === "light" ? "light" : "dark"} position="top-center" richColors />;
+  return <Toaster theme={appearance === "light" || appearance === "apple-light" ? "light" : "dark"} position="top-center" richColors />;
 }

@@ -1,5 +1,5 @@
 import * as Icons from "lucide-react";
-import { hunterProgress } from "@/lib/leveluplife/hunterRanks";
+import { HunterRankCard } from "@/components/leveluplife/HunterRankCard";
 import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -14,6 +14,10 @@ import { recommendationMessage } from "@/lib/leveluplife/engine/messages";
 import { Flame, Check, ChevronRight, Armchair } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/daily-coaching")({
+  validateSearch: (search: Record<string, unknown>): { activity?: "focus" | "walk" } => ({
+    activity:
+      search.activity === "focus" || search.activity === "walk" ? search.activity : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Your Day — LevelUp Life" },
@@ -35,6 +39,7 @@ export const Route = createFileRoute("/_authenticated/daily-coaching")({
 });
 
 function Home() {
+  const { activity } = Route.useSearch();
   const navigate = useNavigate();
   const {
     state,
@@ -56,7 +61,6 @@ function Home() {
   }, [state.onboarded, navigate]);
 
   const mode = modeFor(state.profile);
-  const nextPromotion = hunterProgress(state.level).next;
   const lex = mode.lexicon;
   const name = state.profile?.displayName ?? "you";
   const doneCount = state.quests.filter((q) => q.done).length;
@@ -90,7 +94,7 @@ function Home() {
         </div>
       </header>
 
-      <GlassCard glow className="mb-5 overflow-hidden">
+      {mode.id === "hunter" ? <HunterRankCard level={state.level} xp={state.xp} xpForNextLevel={xpForNextLevel} className="mb-5" /> : <GlassCard glow className="mb-5 overflow-hidden">
         <div className="flex items-end justify-between">
           <div>
             <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -107,16 +111,8 @@ function Home() {
             </p>
           </div>
         </div>
-        {mode.id === "hunter" && (
-          <p className="mt-3 text-sm text-muted-foreground">
-            Level {state.level} ·{" "}
-            {nextPromotion
-              ? `Next: Rank ${nextPromotion.rank} at level ${nextPromotion.level}`
-              : "Highest Hunter rank"}
-          </p>
-        )}
         <XPBar pct={progressPct} className="mt-4" />
-      </GlassCard>
+      </GlassCard>}
 
       {/* ── Your Day: check-in first, then the adaptive board. ────────── */}
       {!plan || recalibrating ? (
@@ -136,8 +132,25 @@ function Home() {
         />
       ) : (
         <div className="mb-5">
+          {activity &&
+            !plan.missions.some((mission) => mission.kind === activity && !mission.done) && (
+              <div className="mb-4 rounded-xl border border-border bg-secondary p-4 text-sm">
+                <p>
+                  {activity === "focus" ? "The focus timer" : "The walk timer"} is unavailable in
+                  today's plan.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRecalibrating(true)}
+                  className="mt-2 min-h-11 font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  Adjust today's plan
+                </button>
+              </div>
+            )}
           <YourDay
             plan={plan}
+            activity={activity}
             motivation={state.profile?.motivation}
             onRecalibrate={() => setRecalibrating(true)}
           />

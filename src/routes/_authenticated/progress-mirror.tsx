@@ -38,6 +38,10 @@ import {
 
 export const Route = createFileRoute("/_authenticated/progress-mirror")({
   head: () => ({ meta: [{ title: "Progress Mirror — LevelUp Life" }] }),
+  validateSearch: (search: Record<string, unknown>): { tab?: Tab } => {
+    const tab = TABS.find(({ id }) => id === search.tab)?.id;
+    return tab ? { tab } : {};
+  },
   component: ProgressMirror,
 });
 
@@ -60,7 +64,7 @@ function ProgressMirror() {
   const navigate = useNavigate();
   const [enabled, setEnabled] = useState(() => getOnboardingOptIn() === true);
   const [failed, setFailed] = useState(false);
-  const [tab, setTab] = useState<Tab>("timeline");
+  const { tab = "timeline" } = Route.useSearch();
   const [photos, setPhotos] = useState<ProgressPhoto[]>([]);
   const [measurements, setMeasurements] = useState<BodyMeasurement[]>([]);
   const [unlocked, setUnlocked] = useState<Set<string>>(new Set());
@@ -160,7 +164,8 @@ function ProgressMirror() {
         {TABS.map((t) => (
           <button
             key={t.id}
-            onClick={() => setTab(t.id)}
+            aria-pressed={tab === t.id}
+            onClick={() => navigate({ to: "/progress-mirror", search: { tab: t.id }, replace: true, resetScroll: false })}
             className={`whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition ${
               tab === t.id
                 ? "bg-gradient-primary text-[var(--primary-foreground)] shadow-glow"

@@ -121,6 +121,7 @@ export interface WorkoutSet {
 export type SetPerformance = Omit<WorkoutSet, "exerciseId">;
 
 export interface ActiveSessionState {
+  activityId?: string;
   loggedSets?: WorkoutSet[];
   startedAt: number;
   /** Linear list of move ids in order (warmup → main → cooldown). */
@@ -133,6 +134,9 @@ export interface ActiveSessionState {
   inRest: boolean;
   /** Move ids the user fully completed (earn XP). */
   completed: string[];
+  /** Positions disambiguate exercises repeated in different workout blocks. */
+  completedPositions?: number[];
+  workingPositions?: number[];
   /** Move ids the user skipped (no XP). */
   skipped: string[];
   /** Forced protocol id (e.g. recovery mission). */
@@ -142,6 +146,7 @@ export interface ActiveSessionState {
 }
 
 export interface SummaryState {
+  activityId?: string;
   loggedSets?: WorkoutSet[];
   date: string;
   protocolId: string;
@@ -169,7 +174,7 @@ export interface GymSchedule {
 }
 
 export interface AppState {
-  appearance?: "default" | "gruvbox" | "light";
+  appearance?: "default" | "gruvbox" | "light" | "apple-light";
   onboarded: boolean;
   profile: UserProfile | null;
   level: number;
@@ -178,6 +183,7 @@ export interface AppState {
   quests: Quest[];
   stats: Stats;
   skills: SkillState[];
+  progressionRewards?: Record<string, import("./progression").ProgressionReward>;
   checkin: Checkin | null;
   sittingHoursToday: number;
   lastSessionDate: string | null;
@@ -190,6 +196,7 @@ export interface AppState {
   routines: WorkoutRoutine[];
   favoriteExerciseIds: string[];
   gymSchedule: GymSchedule;
+  workoutScheduleHistory?: import("./workoutActivity").WorkoutSchedulePeriod[];
   journalNotes: Record<string, string>;
   muscleTargets?: Record<string, number>;
   journalEntries?: import("./journal").JournalEntry[];

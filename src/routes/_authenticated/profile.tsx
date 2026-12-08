@@ -106,6 +106,7 @@ function Profile() {
         </div>
       </GlassCard>
 
+      <div id="motivation" />
       <SectionTitle hint="switch anytime">Motivation Mode</SectionTitle>
       <div className="mb-5 grid grid-cols-2 gap-2.5">
         {MODE_LIST.map((m) => {
@@ -204,12 +205,13 @@ function Profile() {
       <GlassCard className="mb-5">
         <label className="flex flex-wrap items-center justify-between gap-3">
           Color theme
-          <select className="rounded-xl border border-border bg-background px-3 py-3 text-foreground"
+          <select className="quest-select"
             value={state.appearance ?? "light"}
-            onChange={e => setAppearance(e.target.value === "gruvbox" ? "gruvbox" : e.target.value === "light" ? "light" : "default")}>
-            <option value="default">Mode default (system)</option>
-            <option value="light">Light</option>
+            onChange={e => setAppearance(e.target.value === "apple-light" ? "apple-light" : e.target.value === "gruvbox" ? "gruvbox" : e.target.value === "light" ? "light" : "default")}>
+            <option value="apple-light">Apple Light</option>
+            <option value="light">QuestFit Light</option>
             <option value="gruvbox">Gruvbox Dark</option>
+            <option value="default">System Default</option>
           </select>
         </label>
       </GlassCard>

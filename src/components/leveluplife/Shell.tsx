@@ -14,8 +14,10 @@ export function MobileFrame({
   children,
   withNav = false,
   gym = false,
+  header,
   previewMode,
 }: {
+  header?: ReactNode;
   children: ReactNode;
   withNav?: boolean;
   gym?: boolean;
@@ -29,7 +31,7 @@ export function MobileFrame({
       data-mode={mode.id}
       className={`quest-shell mode-root relative mx-auto flex min-h-screen w-full max-w-[480px] flex-col overflow-hidden ${gym ? "gym-surface" : "transition-[background-image,color] duration-500"}`}
     >
-      <header className="quest-mast"><span className="studio-brand"><Activity aria-hidden="true" /> QuestFit</span><span>{mode.label}</span></header>
+      {header ?? <header className="quest-mast"><span className="studio-brand"><Activity aria-hidden="true" /> QuestFit</span><span>{mode.label}</span></header>}
       <main
         className={`relative flex-1 px-5 pt-6 ${withNav ? "pb-28" : "pb-6"}`}
       >

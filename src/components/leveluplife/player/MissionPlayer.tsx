@@ -1,3 +1,4 @@
+import { muscleLabel } from "@/lib/leveluplife/exercises/muscleLabel";
 import { SET_KINDS, type SetPerformance } from "@/lib/leveluplife/types";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "@tanstack/react-router";
@@ -298,9 +299,9 @@ function WorkoutTargets({ exercise }: { exercise: NonNullable<ReturnType<typeof 
           {exercise.primaryMuscles.map((muscle) => (
             <li
               key={muscle}
-              className="rounded-md bg-[var(--cyan-glow)]/12 px-2 py-0.5 text-sm font-semibold capitalize text-foreground"
+              className="rounded-md bg-[var(--cyan-glow)]/12 px-2 py-0.5 text-sm font-semibold text-foreground"
             >
-              {muscle.replaceAll("_", " ")}
+              {muscleLabel(muscle)}
             </li>
           ))}
         </ul>

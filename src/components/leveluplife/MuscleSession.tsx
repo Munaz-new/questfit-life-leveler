@@ -1,7 +1,8 @@
+import { muscleLabel } from "@/lib/leveluplife/exercises/muscleLabel";
 import { gymManeArtUrl } from "@/lib/leveluplife/exercises/gymmaneArt";
 import { generatePlans } from "@/lib/leveluplife/exercises/muscleCoach";
 import { useApp } from "@/lib/leveluplife/store";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { useState } from "react";
 import { Play, Plus } from "lucide-react";
 import { GYM_EXERCISES } from "@/lib/leveluplife/exercises/gymmaneCatalog";
@@ -20,6 +21,7 @@ export function MuscleSession({
   onStart: (routine: WorkoutRoutine) => void;
   onEdit: (routine: WorkoutRoutine) => void;
 }) {
+  const expanded = useRouterState({ select: (s) => s.location.hash === "muscles" });
   const { state } = useApp();
   const [preview, setPreview] = useState("");
   const [minutes, setMinutes] = useState<number>(state.checkin?.timeMin ?? 20);
@@ -72,7 +74,7 @@ export function MuscleSession({
     };
   }
   return (
-    <details className="gym-panel mb-5 p-4">
+    <details id="muscles" open={expanded || undefined} className="gym-panel mb-5 p-4">
       <summary className="cursor-pointer text-lg font-bold">Train by muscle</summary>
       <div className="mt-3 space-y-3">
         <p className="text-sm text-muted-foreground">
@@ -94,7 +96,7 @@ export function MuscleSession({
               aria-pressed={muscles.includes(m)}
               onClick={() => toggle(m)}
             >
-              {muscleName(m)}
+              {muscleLabel(m)}
             </button>
           ))}
         </div>
@@ -177,11 +179,11 @@ export function MuscleSession({
                               <small className="block">
                                 {m.target} · {m.rest}s rest
                               </small>
-                              <small className="block capitalize">
-                                {ex.gymMane?.muscle} primary
+                              <small className="block">
+                                {muscleLabel(ex.gymMane!.muscle)} primary
                                 {ex.secondaryMuscles.length
                                   ? " · assists: " +
-                                    ex.secondaryMuscles.join(", ").replaceAll("_", " ")
+                                    ex.secondaryMuscles.map(muscleLabel).join(", ")
                                   : ""}
                               </small>
                               {(() => {

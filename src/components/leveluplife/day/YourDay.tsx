@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import * as Icons from "lucide-react";
 import { Check, ChevronRight, Droplets, Info, ShieldCheck, Sparkles } from "lucide-react";
@@ -16,17 +16,29 @@ import type { MotivationStyle } from "@/lib/leveluplife/types";
  */
 export function YourDay({
   plan,
+  activity,
   motivation,
   onRecalibrate,
 }: {
   plan: DailyPlan;
+  activity?: "focus" | "walk";
   motivation: MotivationStyle | null | undefined;
   onRecalibrate: () => void;
 }) {
   const navigate = useNavigate();
   const { completeMission, logWater } = useApp();
-  const [timerMission, setTimerMission] = useState<DailyMission | null>(null);
+  const [timerMission, setTimerMission] = useState<{ mission: DailyMission; date: string } | null>(
+    null,
+  );
   const [showWhy, setShowWhy] = useState(false);
+  const openedActivity = useRef(false);
+  useEffect(() => {
+    if (!activity || openedActivity.current) return;
+    const mission = plan.missions.find((item) => item.kind === activity && !item.done);
+    if (!mission) return;
+    openedActivity.current = true;
+    setTimerMission({ mission, date: plan.date });
+  }, [activity, plan]);
   const voice = dayVoice(motivation);
 
   const done = plan.missions.filter((m) => m.done).length;
@@ -46,7 +58,7 @@ export function YourDay({
       logWater();
       return;
     }
-    setTimerMission(mission);
+    setTimerMission({ mission, date: plan.date });
   }
 
   return (
@@ -85,8 +97,8 @@ export function YourDay({
             disabled={main.done}
             className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition ${
               main.done
-                ? "border border-[var(--success)]/40 bg-[var(--success)]/10 text-[var(--success)]"
-                : "bg-[var(--cyan-glow)] text-black"
+                ? "border border-[var(--success)]/40 bg-[var(--success)]/10 text-[var(--success-text,var(--success))]"
+                : "bg-[var(--cyan-glow)] text-[var(--primary-foreground)]"
             }`}
           >
             {main.done ? (
@@ -95,7 +107,7 @@ export function YourDay({
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4" /> Start mission · +{main.xp} XP
+                <Sparkles className="h-4 w-4" /> Start mission
               </>
             )}
           </button>
@@ -144,8 +156,8 @@ export function YourDay({
 
       {timerMission && (
         <MissionTimer
-          mission={timerMission}
-          onDone={() => completeMission(timerMission.id)}
+          mission={timerMission.mission}
+          onDone={() => completeMission(timerMission.mission.id, timerMission.date)}
           onClose={() => setTimerMission(null)}
         />
       )}
@@ -154,8 +166,7 @@ export function YourDay({
 }
 
 function MissionRow({ mission, onOpen }: { mission: DailyMission; onOpen: () => void }) {
-  const Icon =
-    (Icons as unknown as Record<string, typeof Check>)[mission.icon] ?? Sparkles;
+  const Icon = (Icons as unknown as Record<string, typeof Check>)[mission.icon] ?? Sparkles;
   const hydration = mission.kind === "hydration";
   const progress = mission.progress ?? 0;
   const target = mission.target ?? 0;
@@ -183,11 +194,15 @@ function MissionRow({ mission, onOpen }: { mission: DailyMission; onOpen: () => 
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-sm font-semibold ${mission.done ? "line-through opacity-70" : ""}`}>
+        <p
+          className={`truncate text-sm font-semibold ${mission.done ? "line-through opacity-70" : ""}`}
+        >
           {mission.title}
         </p>
         <p className="truncate text-xs text-muted-foreground">
-          {hydration && !mission.done ? `${progress} / ${target} glasses — tap to log` : mission.subtitle}
+          {hydration && !mission.done
+            ? `${progress} / ${target} glasses — tap to log`
+            : mission.subtitle}
         </p>
       </div>
       <div className="flex items-center gap-1 text-right">

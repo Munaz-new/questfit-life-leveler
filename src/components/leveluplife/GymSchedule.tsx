@@ -1,24 +1,16 @@
 import { ChevronRight } from "lucide-react";
 import { useApp } from "@/lib/leveluplife/store";
+import { scheduledRoutineId } from "@/lib/leveluplife/scheduledRoutine";
 import type { WorkoutRoutine } from "@/lib/leveluplife/types";
 
 const weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export function GymSchedule({ onStart }: { onStart: (routine: WorkoutRoutine) => void }) {
   const { state, setGymSchedule } = useApp();
-  const { gymSchedule, routines, workoutHistory } = state;
-  const { mode, week, rotation } = gymSchedule;
-  const last = workoutHistory.find(
-    (session) => !session.partial && session.protocolId.startsWith("routine-"),
-  );
-  const lastIndex = rotation.findIndex((id) => last?.protocolId === `routine-${id}`);
-  const today = routines.find(
-    ({ id }) =>
-      id ===
-      (mode === "fixed"
-        ? week[(new Date().getDay() + 6) % 7]
-        : rotation[(lastIndex + 1) % rotation.length]),
-  );
+  const { routines, gymSchedule } = state;
+  const { mode, week, rotation } = state.gymSchedule;
+  const scheduledId = scheduledRoutineId(state, new Date());
+  const today = routines.find(({ id }) => id === scheduledId);
 
   return (
     <section className="mb-7 space-y-3">

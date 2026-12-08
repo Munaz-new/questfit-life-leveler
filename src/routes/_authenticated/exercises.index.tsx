@@ -1,3 +1,4 @@
+import { muscleLabel } from "@/lib/leveluplife/exercises/muscleLabel";
 import libraryPhoto from "@/assets/exercise-library/squat_goblet/step-1.webp";
 import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -106,8 +107,8 @@ function Library() {
         <h1 className="mt-1 font-display text-3xl font-bold leading-tight">Exercises</h1>
       </header>
 
-      <div className="library-search glass mb-4 flex items-center gap-2 rounded-2xl px-3 py-2">
-        <Search className="h-4 w-4 text-muted-foreground" />
+      <div className="library-search mb-4">
+        <Search size={18} aria-hidden="true" />
         <input
           enterKeyHint="search"
           onKeyDown={event => { if (event.key === "Enter") event.currentTarget.blur(); }}
@@ -118,21 +119,21 @@ function Library() {
           }}
           placeholder="Search exercises"
           aria-label="Search exercises"
-          className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          className="min-w-0 flex-1"
         />
         {q && (
           <button onClick={() => setQ("")} aria-label="Clear search">
-            <X className="h-4 w-4 text-muted-foreground" />
+            <X size={18} aria-hidden="true" />
           </button>
         )}
       </div>
 
       <div className="mb-4 flex flex-wrap items-center gap-2" aria-label="Train a muscle">
         {["biceps", "triceps", "shoulders", "quads"].filter(m => muscleOptions.includes(m)).map(m =>
-          <button key={m} aria-pressed={muscle === m} className="glass min-h-11 rounded-xl px-3 text-sm capitalize aria-pressed:text-primary"
-            onClick={() => { clearFilters(); setMuscle(muscle === m ? "" : m); }}>{m}</button>)}
+          <button key={m} aria-pressed={muscle === m} className="glass min-h-11 rounded-xl px-3 text-sm aria-pressed:text-primary"
+            onClick={() => { clearFilters(); setMuscle(muscle === m ? "" : m); }}>{muscleLabel(m)}</button>)}
       </div>
-      {muscle && <h2 className="mb-3 text-lg font-semibold capitalize">{muscle.replaceAll("_", " ")} exercises</h2>}
+      {muscle && <h2 className="mb-3 text-lg font-semibold">{muscleLabel(muscle)} exercises</h2>}
       <div className="library-groups mb-5 flex gap-2 overflow-x-auto no-scrollbar">
         <button
           type="button"
@@ -165,7 +166,7 @@ function Library() {
         Filters{activeFilterCount > 0 && <> ({activeFilterCount})</>}
       </button>
       <div id="library-filters" data-open={filtersOpen} className="mb-4 grid grid-cols-3 gap-2">
-        <CatalogFilter label="Muscle" options={muscleOptions} value={muscle} onChange={(value) => { setMuscle(value); setLimit(72); }} />
+        <CatalogFilter label="Muscle" optionLabel={muscleLabel} options={muscleOptions} value={muscle} onChange={(value) => { setMuscle(value); setLimit(72); }} />
         <CatalogFilter label="Equipment" options={equipmentOptions} value={equipment} onChange={(value) => { setEquipment(value); setLimit(72); }} />
         <CatalogFilter label="Level" options={levelOptions} value={level} onChange={(value) => { setLevel(value); setLimit(72); }} />
       </div>
@@ -176,7 +177,7 @@ function Library() {
           </label>
           <select
             id="exercise-catalog"
-            className="rounded-lg border border-border bg-background p-2"
+            className="quest-select"
             value={library}
             onChange={(event) => {
               clearFilters();
@@ -204,7 +205,7 @@ function Library() {
             .map(([muscle, exercises]) => (
               <section key={muscle} className="library-section">
                 <h2 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {muscle.replaceAll("_", " ")} <span className="ml-1">{exercises.length}</span>
+                  {muscleLabel(muscle)} <span className="ml-1">{exercises.length}</span>
                 </h2>
                 <ul className="glass divide-y divide-border overflow-hidden rounded-3xl">
                   {exercises.map((exercise) => (
@@ -231,16 +232,16 @@ function Library() {
 }
 
 
-function CatalogFilter({ label, options, value, onChange }: {
-  label: string; options: string[]; value: string; onChange: (next: string) => void;
+function CatalogFilter({ label, options, optionLabel, value, onChange }: {
+  label: string; options: string[]; optionLabel?: (id: string) => string; value: string; onChange: (next: string) => void;
 }) {
   return (
     <label className="min-w-0 space-y-1 text-xs text-muted-foreground">
       <span>{label}</span>
-      <select className="w-full rounded-xl border border-border bg-background p-2 capitalize text-foreground"
+      <select className={`quest-select w-full ${optionLabel ? "" : "capitalize"}`}
         value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">Any</option>
-        {options.map((option) => <option key={option} value={option}>{option.replaceAll("_", " ")}</option>)}
+        {options.map((option) => <option key={option} value={option}>{optionLabel ? optionLabel(option) : option.replaceAll("_", " ")}</option>)}
       </select>
     </label>
   );
