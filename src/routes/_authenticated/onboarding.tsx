@@ -14,6 +14,7 @@ import {
 import { MODE_LIST, getMode } from "@/lib/leveluplife/modes";
 import { setOnboardingOptIn } from "@/lib/leveluplife/progressMirror";
 import type { UserProfile } from "@/lib/leveluplife/types";
+import { RestoreProgressEntry } from "@/components/leveluplife/RestoreProgressEntry";
 
 export const Route = createFileRoute("/_authenticated/onboarding")({
   head: () => ({ meta: [{ title: "Training profile — QuestFit" }] }),
@@ -26,7 +27,8 @@ function Onboarding() {
   const navigate = useNavigate();
   const { user } = Route.useRouteContext();
   const total = user ? 9 : 8;
-  const { setProfile } = useApp();
+  const { setProfile, state } = useApp();
+  const [showRestore, setShowRestore] = useState(false);
   const [step, setStep] = useState(0);
   const [mirror, setMirror] = useState<boolean | null>(null);
   const [p, setP] = useState<UserProfile>({
@@ -84,6 +86,7 @@ function Onboarding() {
           ))}</ol>
         </aside>
         <section className="setup-panel">
+          {!state.onboarded && <div className="mb-4"><Button type="button" variant="outline" onClick={() => setShowRestore(value => !value)} className="w-full">{showRestore ? "Continue profile setup" : "Restore my progress"}</Button>{showRestore && <div className="mt-3"><RestoreProgressEntry scope={user?.id ?? "guest"} /></div>}</div>}
           <header className="setup-progress">
             <span>Step {step + 1} / {total}</span>
             {step > 0 && <button onClick={() => setStep(step - 1)}><ChevronLeft size={16} /> Back</button>}

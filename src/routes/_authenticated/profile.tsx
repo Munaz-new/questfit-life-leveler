@@ -15,6 +15,7 @@ import {
   deleteAllMedia,
 } from "@/lib/leveluplife/progressMirror";
 import { toast } from "sonner";
+import { BackupRestorePanel } from "@/components/leveluplife/BackupRestorePanel";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({ meta: [{ title: "Profile — LevelUp Life" }] }),
@@ -220,6 +221,7 @@ function Profile() {
         <SettingRow icon={<Sparkles className="h-4 w-4" />} label="Recalibrate system" hint="Re-run onboarding" onClick={() => navigate({ to: "/onboarding" })} />
         <SettingRow icon={<RefreshCcw className="h-4 w-4" />} label="Reset all progress" onClick={() => { if (confirm("Wipe all local progress?")) resetAll(); }} />
       </GlassCard>
+      <BackupRestorePanel scope={user?.id ?? "guest"} />
 
       <Button onClick={signOut} variant="outline" className="glass h-12 w-full rounded-2xl border-white/10">
         <LogOut className="mr-2 h-4 w-4" /> {user ? "Sign out" : "Sign in"}

@@ -13,6 +13,8 @@ import appCss from "../styles.css?url";
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
 import { AppProvider, useApp } from "../lib/leveluplife/store";
+import { HunterPromotionCelebration } from "@/components/leveluplife/HunterPromotionCelebration";
+import { AutomaticBackup } from "@/components/leveluplife/AutomaticBackup";
 import { Toaster } from "sonner";
 
 function NotFoundComponent() {
@@ -124,6 +126,8 @@ function RootComponent() {
       <AppProvider>
         <Outlet />
         <DocumentAppearance />
+        <HunterPromotionCelebration />
+        <AutomaticBackup />
       </AppProvider>
     </QueryClientProvider>
   );

@@ -87,7 +87,7 @@ export function getOnboardingOptIn(): boolean | null {
   }
 }
 
-type MirrorRow = { id: string; kind: "photo"; value: ProgressPhoto; image: string }
+export type MirrorRow = { id: string; kind: "photo"; value: ProgressPhoto; image: string }
   | { id: string; kind: "measurement"; value: BodyMeasurement }
   | { id: string; kind: "achievement"; value: UnlockedAchievement };
 
@@ -181,6 +181,30 @@ export async function unlockAchievement(key: string) {
 export async function mirrorBackup() {
   const rows = await transact("readonly", store => store.getAll());
   return JSON.stringify({ format: "questfit-mirror", version: 1, rows });
+}
+
+export async function backupMirrorRows(includePhotos: boolean): Promise<MirrorRow[]> {
+  const rows = await transact("readonly", store => store.getAll()) as MirrorRow[];
+  return includePhotos ? rows : rows.filter(row => row.kind !== "photo");
+}
+
+export async function replaceMirrorRows(rows: MirrorRow[], preserveExistingPhotos = false) {
+  if (!validateMirrorRows(rows))
+    throw new Error("Backup contains invalid or duplicate Mirror entries.");
+  const existingPhotos = preserveExistingPhotos
+    ? (await backupMirrorRows(true)).filter(row => row.kind === "photo")
+    : [];
+  const merged = [...existingPhotos.filter(row => !rows.some(incoming => incoming.id === row.id)), ...rows];
+  await transact("readwrite", store => {
+    store.clear();
+    for (const row of merged) store.put(row);
+    return store.count();
+  });
+}
+
+export function validateMirrorRows(rows: unknown): rows is MirrorRow[] {
+  return Array.isArray(rows) && rows.every(row => validRow(row)) &&
+    new Set(rows.map(row => row.id)).size === rows.length;
 }
 
 function validRow(row: MirrorRow): boolean {

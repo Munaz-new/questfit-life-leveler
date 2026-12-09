@@ -8,6 +8,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useApp } from "@/lib/leveluplife/store";
 import { accountSignInAvailable, setGuestMode } from "@/lib/leveluplife/guest";
+import { RestoreProgressEntry } from "@/components/leveluplife/RestoreProgressEntry";
+import { hasValidSavedProfile } from "@/lib/leveluplife/backup";
 import { Activity, ArrowRight, ChevronLeft, ChevronRight, Mail } from "lucide-react";
 
 export const Route = createFileRoute("/auth")({
@@ -29,7 +31,7 @@ function Auth() {
   const { from } = Route.useSearch();
   const accountDestination = from === "mirror" ? "/progress-mirror" : state.onboarded ? "/home" : "/onboarding";
   const callback = () => new URL(from === "mirror" ? "/auth?from=mirror" : "/auth", window.location.origin).href;
-  const [mode, setMode] = useState<"intro" | "email">("intro");
+  const [mode, setMode] = useState<"intro" | "email" | "restore">("intro");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -63,6 +65,14 @@ function Auth() {
       data.subscription.unsubscribe();
     };
   }, [navigate, accountDestination, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated || !state.onboarded || !state.profile?.isGuest || !hasValidSavedProfile()) return;
+    let active = true;
+    void (accountSignInAvailable ? supabase.auth.getSession().then(({ data }) => Boolean(data.session)).catch(() => false) : Promise.resolve(false))
+      .then(signedIn => { if (active && !signedIn) { setGuestMode(true); navigate({ to: "/home", replace: true }); } });
+    return () => { active = false; };
+  }, [hydrated, state.onboarded, state.profile, navigate]);
 
   async function google() {
     setLoading(true);
@@ -134,9 +144,12 @@ function Auth() {
                 }}
                 className="h-12 w-full rounded-2xl text-base"
               >
-                Continue as guest <ArrowRight aria-hidden="true" />
+                {state.onboarded ? "Continue as guest" : "Start new journey"} <ArrowRight aria-hidden="true" />
               </Button>
+              {!state.onboarded && <Button type="button" variant="outline" onClick={() => setMode("restore")} className="h-12 w-full rounded-2xl text-base">Restore my progress</Button>}
             </>
+          ) : mode === "restore" ? (
+            <div className="space-y-2"><RestoreProgressEntry scope="guest" /><button type="button" onClick={() => setMode("intro")} className="min-h-11 w-full text-sm text-muted-foreground">← Back</button></div>
           ) : (
             <div className="glass space-y-3 rounded-2xl p-4">
               <Input aria-label="Email address" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com" type="email" className="h-11 rounded-xl border-white/10 bg-white/5" />

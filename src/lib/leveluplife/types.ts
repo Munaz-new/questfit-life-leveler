@@ -179,6 +179,15 @@ export interface AppState {
   profile: UserProfile | null;
   level: number;
   xp: number;
+  hunterXpModel?: "ascension" | "legacy-current";
+  hunterXpRewards?: Record<string, {
+    id: string;
+    date: string;
+    label: string;
+    amount: number;
+    source: "workout" | "studio" | "mission" | "quest";
+  }>;
+  hunterPromotions?: import("./hunterRanks").HunterPromotion[];
   streak: number;
   quests: Quest[];
   stats: Stats;

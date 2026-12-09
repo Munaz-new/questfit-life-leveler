@@ -1087,6 +1087,27 @@ html[data-appearance="dark"] .streak-indicator[data-active="true"] { color: #ffa
   100% { transform: scale(1) translateY(0); }
 }
 .streak-flame-rise { animation: streak-rise 600ms ease-out both; }
+/* Rank colors are confined to progression emblems, with brighter ink on dark surfaces. */
+.hunter-rank-emblem[data-rank=E] { color: #696b70; }
+.hunter-rank-emblem[data-rank=D] { color: #23814a; }
+.hunter-rank-emblem[data-rank=C] { color: #1768bd; }
+.hunter-rank-emblem[data-rank=B] { color: #7541a4; }
+.hunter-rank-emblem[data-rank=A] { color: #b33247; }
+.hunter-rank-emblem[data-rank=S] { color: #956700; }
+.hunter-rank-emblem[data-rank=SS] { color: #667085; }
+.hunter-rank-emblem[data-rank=SSS] { color: #35312b; }
+.hunter-rank-emblem[data-rank=SSS] path:nth-last-child(2) { stroke: #956700; }
+.hunter-rank-emblem[data-rank=EX] { color: #66629c; --rank-ex-a: #62468e; --rank-ex-b: #00658b; --rank-ex-c: #8e386d; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=E] { color: #c3c4c8; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=D] { color: #68d391; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=C] { color: #6caaff; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=B] { color: #bd8cf3; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=A] { color: #ff7789; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=S] { color: #f0c85a; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=SS] { color: #d0d7e2; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=SSS] { color: #e9c675; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=SSS] path:nth-last-child(2) { stroke: #f0c85a; }
+html:is([data-appearance=dark],[data-appearance=gruvbox]) .hunter-rank-emblem[data-rank=EX] { color: #c8b4f5; --rank-ex-a: #c8b4f5; --rank-ex-b: #7bd6eb; --rank-ex-c: #f0a8cf; }
 @media (prefers-reduced-motion: reduce) {
   .streak-indicator { transition: none; }
   .streak-flame-rise { animation: none; }

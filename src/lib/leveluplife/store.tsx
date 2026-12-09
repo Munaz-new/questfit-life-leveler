@@ -23,7 +23,7 @@ import type {
 import { defaultQuestsFor, defaultSkills, defaultStats } from "./data";
 import type { Session } from "./engine/builder";
 import { estimateCalories, parseTarget, xpForMove } from "./engine/xp";
-import { xpCurve } from "./hunterRanks";
+import { awardHunterXp, playerXpRequirement, restoreHunterXpModel, studioXpAmount, workoutXpRemaining } from "./hunterXp";
 import { generateDay, recalibrateDay } from "./day/engine";
 import { buildHistory } from "./day/history";
 import {
@@ -41,6 +41,7 @@ const initialState: AppState = {
   profile: null,
   level: 1,
   xp: 0,
+  hunterXpModel: "ascension",
   streak: 0,
   quests: [],
   stats: defaultStats(),
@@ -111,21 +112,12 @@ function restoreActiveSession(active: ActiveSessionState | null | undefined): Ac
     inRest: currentAvailable && active.inRest };
 }
 
-function addXp(xp: number, level: number, gain: number): { xp: number; level: number } {
-  let x = xp + gain;
-  let l = level;
-  let cap = xpCurve(l);
-  while (x >= cap) {
-    x -= cap;
-    l += 1;
-    cap = xpCurve(l);
-  }
-  return { xp: x, level: l };
-}
-
 function creditDailyMission(state: AppState, mission: DailyMission, date: string): AppState {
   const rewarded = creditMissionProgress(state, mission, date);
-  return rewarded === state ? state : { ...rewarded, ...addXp(state.xp, state.level, mission.xp) };
+  return rewarded === state ? state : awardHunterXp(rewarded, {
+    id: `mission:${date}:${mission.id}`, date, label: mission.title,
+    amount: mission.xp, source: "mission",
+  }, new Date().toISOString());
 }
 
 function recordFor(plan: DailyPlan): DayRecord {
@@ -147,6 +139,7 @@ interface Ctx {
   setMotivation: (m: UserProfile["motivation"]) => void;
   setDemoGenderDefault: (g: UserProfile["gender"]) => void;
   completeQuest: (id: string) => void;
+  acknowledgeHunterPromotion: (id: string) => void;
   setCheckin: (c: Checkin) => void;
   logSitting: (h: number) => void;
   /** Daily check-in → generates today's adaptive plan. */
@@ -210,7 +203,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
   const [hydrated, setHydrated] = useState(false);
   const syncStudioWorkouts = useCallback((workouts: ProgressionWorkout[]) => {
-    setState((s) => workouts.reduce(creditWorkoutProgress, s));
+    setState((s) => workouts.reduce((current, workout) => {
+      if (Object.hasOwn(current.progressionRewards ?? {}, workout.id)) return current;
+      const progressed = creditWorkoutProgress(current, workout);
+      if (progressed === current) return current;
+      const amount = studioXpAmount(workout.exercises.length, workoutXpRemaining(current, workout.date));
+      return awardHunterXp(progressed, {
+        id: `hunter-xp:${workout.id}`, date: workout.date, label: workout.label,
+        amount, source: "studio",
+      }, new Date().toISOString());
+    }, s));
   }, []);
 
   useEffect(() => {
@@ -221,6 +223,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState(restoreProgressionClaims({
           ...initialState,
           ...parsed,
+          hunterXpModel: restoreHunterXpModel(parsed),
           stats: { ...initialState.stats, ...parsed.stats },
           activeSession: restoreActiveSession(parsed.activeSession),
           favoriteExerciseIds: (parsed.favoriteExerciseIds ?? []).filter(id => exerciseById(id)),
@@ -262,7 +265,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [dailyDate, hydrated, state.dailyPlan]);
 
   const value = useMemo<Ctx>(() => {
-    const xpForNextLevel = xpCurve(state.level);
+    const xpForNextLevel = playerXpRequirement(state);
     return {
       hydrated,
       state,
@@ -299,18 +302,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const newQuests: Quest[] = s.quests.map((x) =>
             x.id === id ? { ...x, done: true } : x,
           );
-          let xp = s.xp + q.xp;
-          let level = s.level;
-          let cap = xpCurve(level);
-          while (xp >= cap) {
-            xp -= cap;
-            level += 1;
-            cap = xpCurve(level);
-          }
-          const next = { ...s, quests: newQuests, xp, level };
+          const next = awardHunterXp({ ...s, quests: newQuests }, {
+            id: `quest:${q.id}`, date: workoutDateKey(), label: q.title,
+            amount: q.xp, source: "quest",
+          }, new Date().toISOString());
           const habit = questHabits[q.id];
           return habit ? creditProgress(next, habitReward(habit, today(), q.title)) : next;
         }),
+      acknowledgeHunterPromotion: id => setState(s => ({
+        ...s,
+        hunterPromotions: s.hunterPromotions?.map(promotion =>
+          promotion.id === id && !promotion.celebratedAt
+            ? { ...promotion, celebratedAt: new Date().toISOString() }
+            : promotion,
+        ),
+      })),
       setCheckin: (c) => setState((s) => ({ ...s, checkin: { ...c, date: today() } })),
       submitDailyReport: (partial) =>
         setState((s) => {
@@ -460,6 +466,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // XP: full for completed; 50% consolation if partial overall (still only on completed moves).
           let xpEarned = completedMoves.reduce((sum, m) => sum + xpForMove(m), 0);
           if (partial) xpEarned = Math.round(xpEarned * 0.5);
+          xpEarned = Math.min(xpEarned, workoutXpRemaining(s, date));
           const durationSec = Math.round((finishedAt.getTime() - a.startedAt) / 1000);
           const patternHits: Record<string, number> = {};
           for (const m of completedMoves) patternHits[m.pattern] = (patternHits[m.pattern] ?? 0) + 1;
@@ -479,16 +486,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
             patternHits,
             partial,
           };
-
-          // Level up using earned XP.
-          let xp = s.xp + xpEarned;
-          let level = s.level;
-          let cap = xpCurve(level);
-          while (xp >= cap) {
-            xp -= cap;
-            level += 1;
-            cap = xpCurve(level);
-          }
 
           // Quests: only credit the daily workout quest on full sessions.
           const quests = !partial
@@ -526,11 +523,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
             exercises,
             scheduled: Boolean(scheduledId && summary.protocolId === `routine-${scheduledId}`),
           });
+          const credited = awardHunterXp(progressed, {
+            id: activityId, date, label: summary.protocolName,
+            amount: xpEarned, source: "workout",
+          }, finishedAt.toISOString());
 
           return {
-            ...progressed,
-            xp,
-            level,
+            ...credited,
             lastMoves: a.order,
             quests,
             dailyPlan,

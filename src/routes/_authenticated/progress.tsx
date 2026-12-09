@@ -334,7 +334,7 @@ function ProgressPage() {
       <GymProgress sessions={state.workoutHistory} />
 
       {/* Hero level card */}
-      {mode.id === "hunter" ? <HunterRankCard level={state.level} xp={state.xp} xpForNextLevel={xpForNextLevel} className="mb-6" /> : <GlassCard glow className="mb-6 overflow-hidden">
+      {mode.id === "hunter" ? <HunterRankCard level={state.level} xp={state.xp} xpForNextLevel={xpForNextLevel} promotions={state.hunterPromotions} rewards={state.hunterXpRewards} xpModel={state.hunterXpModel} className="mb-6" /> : <GlassCard glow className="mb-6 overflow-hidden">
         <div className="flex items-end justify-between">
           <div>
             <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
