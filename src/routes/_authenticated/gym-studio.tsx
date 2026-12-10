@@ -1,3 +1,4 @@
+import { UNCERTAIN_WORKOUT_XP } from "@/lib/leveluplife/hunterXp";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useEffect } from "react";
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/_authenticated/gym-studio")({
 function GymStudio() {
   const { user } = Route.useRouteContext();
   const profile = user?.id ?? "guest";
-  const { syncStudioWorkouts } = useApp();
+  const { syncStudioWorkouts, workoutXpUncertain } = useApp();
   useEffect(() => {
     const key = studioStorageKey(profile);
     function sync(raw: string | null) {
@@ -38,6 +39,9 @@ function GymStudio() {
         </Link>
         <small>Based on GymMane by InlitX · Saved on this device</small>
       </header>
+      {workoutXpUncertain && (
+        <p className="px-4 pb-3 text-sm text-muted-foreground">{UNCERTAIN_WORKOUT_XP}</p>
+      )}
       <iframe
         title="GymMane training studio"
         className="min-h-0 w-full flex-1 border-0"

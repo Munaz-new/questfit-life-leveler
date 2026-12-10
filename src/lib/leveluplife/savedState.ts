@@ -1,5 +1,5 @@
 import type { AppState } from "./types";
-import { restoreHunterXpModel } from "./hunterXp";
+import { isXpAmount, reconcileWorkoutXp, restoreHunterXpModel, validHunterXpReward } from "./hunterXp";
 import { defaultSkills, defaultStats } from "./data";
 
 export const initialState: AppState = {
@@ -46,12 +46,18 @@ export function validateSavedState(value: unknown): asserts value is Partial<App
   for (const key of ["stats", "hunterXpRewards", "progressionRewards", "journalNotes"]) {
     if (value[key] !== undefined && !record(value[key])) invalid(key);
   }
-  if (value.level !== undefined && (!Number.isSafeInteger(value.level) || Number(value.level) < 1)) invalid("level");
-  if (value.xp !== undefined && (!Number.isSafeInteger(value.xp) || Number(value.xp) < 0)) invalid("XP");
-  for (const key of ["progressionRewards", "hunterXpRewards"]) {
-    const ledger = value[key];
-    if (record(ledger) && !Object.values(ledger).every(row => record(row) && typeof row.date === "string")) invalid(key);
-  }
+  if (value.level !== undefined && (!isXpAmount(value.level) || value.level < 1)) invalid("level");
+  const hasEarnedProgress = value.onboarded === true || value.profile != null || Number(value.level ?? 1) > 1 ||
+    (Array.isArray(value.workoutHistory) && value.workoutHistory.length > 0) || value.lastSummary != null ||
+    (record(value.hunterXpRewards) && Object.keys(value.hunterXpRewards).length > 0);
+  if ((value.xp !== undefined || hasEarnedProgress) && !isXpAmount(value.xp)) invalid("XP");
+  if (value.hunterXpModel !== undefined && value.hunterXpModel !== "ascension" && value.hunterXpModel !== "legacy-current")
+    invalid("Hunter XP model");
+  if (record(value.progressionRewards) && !Object.values(value.progressionRewards).every(row => record(row) && typeof row.date === "string"))
+    invalid("progressionRewards");
+  if (record(value.hunterXpRewards) &&
+      !Object.entries(value.hunterXpRewards).every(([id, row]) => validHunterXpReward(row, id)))
+    invalid("Hunter XP ledger");
   const profile = value.profile;
   if (profile != null && (!record(profile) || typeof profile.displayName !== "string" ||
       (profile.equipment != null && !strings(profile.equipment)) ||
@@ -94,7 +100,7 @@ export function validateSavedState(value: unknown): asserts value is Partial<App
 export function readSavedState(raw: string): AppState {
   const parsed: unknown = JSON.parse(raw);
   validateSavedState(parsed);
-  return {
+  return reconcileWorkoutXp({
     ...initialState,
     ...parsed,
     hunterXpModel: restoreHunterXpModel(parsed),
@@ -110,5 +116,5 @@ export function readSavedState(raw: string): AppState {
     dailyPlan: parsed.dailyPlan ? { ...parsed.dailyPlan, whyThisPlan: parsed.dailyPlan.whyThisPlan ?? [] } : null,
     routines: parsed.routines ?? [],
     workoutHistory: parsed.workoutHistory ?? (parsed.lastSummary ? [parsed.lastSummary] : []),
-  };
+  });
 }

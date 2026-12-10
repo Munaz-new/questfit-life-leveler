@@ -1,3 +1,4 @@
+import { reconcileWorkoutXp } from "./hunterXp";
 import { assertBackupWorkspace, workspaceKey } from "./workspace";
 import { backupMirrorRows, replaceMirrorRows, validateMirrorRows, type MirrorRow } from "./progressMirror";
 import { initialState, readSavedState, validateSavedState } from "./savedState";
@@ -116,13 +117,6 @@ function safeAppState(value: unknown): Partial<AppState> {
     const ids = rows.map(row => row?.id).filter((id): id is string => typeof id === "string");
     if (new Set(ids).size !== ids.length) throw new Error(`The backup repeats ${key} IDs.`);
   }
-  if (state.hunterXpRewards !== undefined) {
-    if (!isRecord(state.hunterXpRewards) || Object.entries(state.hunterXpRewards).some(([id, value]) =>
-      !isRecord(value) || value.id !== id || !Number.isInteger(value.amount) || Number(value.amount) < 0 ||
-      typeof value.date !== "string" || typeof value.label !== "string" ||
-      !["workout", "studio", "mission", "quest"].includes(String(value.source))))
-      throw new Error("The backup has an invalid Hunter XP ledger.");
-  }
   if (state.hunterPromotions !== undefined) {
     if (!Array.isArray(state.hunterPromotions) ||
         state.hunterPromotions.some(row => !isRecord(row) || typeof row.to !== "string" ||
@@ -137,7 +131,7 @@ function safeAppState(value: unknown): Partial<AppState> {
       (state.trainingPreferences.updatedOn !== undefined &&
         (typeof state.trainingPreferences.updatedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(state.trainingPreferences.updatedOn)))))
     throw new Error("The backup has invalid training preferences.");
-  return state as Partial<AppState>;
+  return reconcileWorkoutXp(state);
 }
 
 function validateData(value: unknown): BackupData {

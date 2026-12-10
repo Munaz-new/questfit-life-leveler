@@ -49,7 +49,7 @@ function exportWorkouts(sessions: SummaryState[]) {
       session.durationSec,
       session.completedMoves,
       session.totalMoves,
-      session.xpEarned,
+      session.xpEarned ?? "",
     ]),
   ];
   downloadCsv(rows, "levelup-workouts.csv");
@@ -155,7 +155,7 @@ export function WorkoutHistory({ sessions }: { sessions: SummaryState[] }) {
                   {session.partial ? "Partial" : "Completed"}
                 </p>
               </div>
-              <p className="text-sm">{session.xpEarned} XP · {Math.round(session.durationSec / 60)} min</p>
+              <p className="text-sm">{session.xpEarned === undefined ? "XP amount unavailable" : `${session.xpEarned} XP`} · {Math.round(session.durationSec / 60)} min</p>
               <ul className="mt-2 space-y-1">{(session.loggedSets ?? []).map((set,i) => <li key={i} className="border-t border-border py-1 text-sm">
                 {exerciseById(set.exerciseId)?.name ?? set.exerciseId} · {set.kind ?? "Normal"}{set.reps != null && " · " + set.reps + " reps"}{set.weightKg != null && " · " + set.weightKg + " kg"}{set.rpe != null && " · RPE " + set.rpe}{set.note && <p className="text-xs text-muted-foreground">{set.note}</p>}
               </li>)}</ul></details>

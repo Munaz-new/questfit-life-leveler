@@ -44,7 +44,7 @@ function Home() {
   const {
     state,
     progressPct,
-    xpForNextLevel,
+    xpForNextLevel, workoutXpUncertain,
     completeQuest,
     daysSinceLastWorkout,
     logSitting,
@@ -94,7 +94,7 @@ function Home() {
         </div>
       </header>
 
-      {mode.id === "hunter" ? <HunterRankCard level={state.level} xp={state.xp} xpForNextLevel={xpForNextLevel} promotions={state.hunterPromotions} rewards={state.hunterXpRewards} xpModel={state.hunterXpModel} className="mb-5" /> : <GlassCard glow className="mb-5 overflow-hidden">
+      {mode.id === "hunter" ? <HunterRankCard level={state.level} xp={state.xp} xpForNextLevel={xpForNextLevel} promotions={state.hunterPromotions} rewards={state.hunterXpRewards} xpModel={state.hunterXpModel} workoutXpUncertain={workoutXpUncertain} className="mb-5" /> : <GlassCard glow className="mb-5 overflow-hidden">
         <div className="flex items-end justify-between">
           <div>
             <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">

@@ -26,11 +26,11 @@ import type {
 import { restorePending, recoverInterruptedRestore } from "./backup";
 import { persistDemoGender, setDemoGender } from "./assets/gender";
 import { persistGuestMode } from "./guest";
-import { initialState, readSavedState } from "./savedState";
+import { initialState, readSavedState, validateSavedState } from "./savedState";
 import { defaultQuestsFor } from "./data";
 import type { Session } from "./engine/builder";
 import { estimateCalories, parseTarget, xpForMove } from "./engine/xp";
-import { awardHunterXp, playerXpRequirement, studioXpAmount, workoutXpRemaining } from "./hunterXp";
+import { awardHunterXp, isXpAmount, playerXpRequirement, studioXpAmount, workoutXpAllowance, workoutXpRemaining } from "./hunterXp";
 import { generateDay, recalibrateDay } from "./day/engine";
 import { buildHistory } from "./day/history";
 import {
@@ -149,6 +149,7 @@ interface Ctx {
   deleteJournalEntry: (id: string) => void;
   setAppearance: (appearance: NonNullable<AppState["appearance"]>) => void;
   resetAll: () => void;
+  workoutXpUncertain: boolean;
   xpForNextLevel: number;
   progressPct: number;
 }
@@ -232,6 +233,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setSaveError("changed");
         return;
       }
+      validateSavedState(state);
       const raw = JSON.stringify(state);
       localStorage.setItem(workspaceKey(STORAGE_KEY), raw);
       lastSavedRaw.current = raw;
@@ -269,6 +271,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return {
       hydrated,
       state,
+      workoutXpUncertain: workoutXpAllowance(state, workoutDateKey(workoutActivity.today)).uncertain,
       xpForNextLevel,
       progressPct: Math.min(100, Math.round((state.xp / xpForNextLevel) * 100)),
       daysSinceLastWorkout: workoutActivity.daysSinceLastWorkout,
@@ -449,7 +452,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const a = s.activeSession;
           if (!a) return s;
           const activityId = a.activityId ?? `workout:legacy:${a.startedAt}:${a.session.id}`;
-          if (s.workoutHistory.some((workout) => workout.activityId === activityId)) {
+          if (s.workoutHistory.some((workout) => workout.activityId === activityId) ||
+              Object.hasOwn(s.hunterXpRewards ?? {}, activityId)) {
             return { ...s, activeSession: null };
           }
           const allMoves = [...a.session.warmup, ...a.session.main, ...a.session.cooldown];
@@ -460,7 +464,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // XP: full for completed; 50% consolation if partial overall (still only on completed moves).
           let xpEarned = completedMoves.reduce((sum, m) => sum + xpForMove(m), 0);
           if (partial) xpEarned = Math.round(xpEarned * 0.5);
-          xpEarned = Math.min(xpEarned, workoutXpRemaining(s, date));
+          xpEarned = isXpAmount(xpEarned) ? Math.min(xpEarned, workoutXpRemaining(s, date)) : 0;
           const durationSec = Math.round((finishedAt.getTime() - a.startedAt) / 1000);
           const patternHits: Record<string, number> = {};
           for (const m of completedMoves) patternHits[m.pattern] = (patternHits[m.pattern] ?? 0) + 1;
@@ -521,6 +525,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             id: activityId, date, label: summary.protocolName,
             amount: xpEarned, source: "workout",
           }, finishedAt.toISOString());
+
+          if (credited === progressed) summary.xpEarned = 0;
 
           return {
             ...credited,

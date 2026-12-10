@@ -155,7 +155,8 @@ export interface SummaryState {
   totalMoves: number;
   completedMoves: number;
   skippedMoves: number;
-  xpEarned: number;
+  /** Unavailable for some historical workouts. New completions record their actual award. */
+  xpEarned?: number;
   caloriesEst: number | null;
   patternHits: Partial<Record<string, number>>;
   partial: boolean;

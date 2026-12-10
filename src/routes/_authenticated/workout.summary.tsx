@@ -1,3 +1,4 @@
+import { UNCERTAIN_WORKOUT_XP, workoutXpAllowance } from "@/lib/leveluplife/hunterXp";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { MobileFrame, GlassCard } from "@/components/leveluplife/Shell";
@@ -23,6 +24,8 @@ function Summary() {
     if (!s) navigate({ to: "/workout" });
   }, [s, navigate]);
   if (!s) return null;
+  const showXpNotice = s.xpEarned === 0 && workoutXpAllowance(state, s.date).uncertain;
+  const patterns = Object.entries(s.patternHits ?? {});
 
   return (
     <MobileFrame>
@@ -42,7 +45,12 @@ function Summary() {
           <p className="text-center text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
             {mode.lexicon.xp} earned
           </p>
-          <CountUp value={s.xpEarned} className="mt-1 block text-center font-display text-5xl font-bold text-gradient" />
+          {s.xpEarned === undefined ? (
+            <p className="mt-2 text-center text-sm text-muted-foreground">XP amount unavailable</p>
+          ) : (
+            <CountUp value={s.xpEarned} className="mt-1 block text-center font-display text-5xl font-bold text-gradient" />
+          )}
+          {showXpNotice && <p className="mt-2 text-center text-sm text-muted-foreground">{UNCERTAIN_WORKOUT_XP}</p>}
           {s.partial && (
             <p className="mt-2 text-center text-xs italic text-muted-foreground">
               No guilt — momentum still counts.
@@ -88,11 +96,11 @@ function Summary() {
           </p>
         </GlassCard>
 
-        {Object.keys(s.patternHits).length > 0 && (
+        {patterns.length > 0 && (
           <GlassCard className="mb-4">
             <p className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Pattern balance</p>
             <div className="flex flex-wrap gap-1.5">
-              {Object.entries(s.patternHits).map(([p, n]) => (
+              {patterns.map(([p, n]) => (
                 <span
                   key={p}
                   className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-xs capitalize"

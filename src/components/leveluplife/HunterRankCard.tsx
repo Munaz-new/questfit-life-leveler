@@ -1,3 +1,4 @@
+import { UNCERTAIN_WORKOUT_XP } from "@/lib/leveluplife/hunterXp";
 import { recordedDateLabel } from "@/lib/leveluplife/workoutActivity";
 import { Check, ChevronRight, LockKeyhole } from "lucide-react";
 import { useState } from "react";
@@ -14,13 +15,14 @@ import type { AppState } from "@/lib/leveluplife/types";
 
 const formatXp = (value: number) => new Intl.NumberFormat().format(value);
 
-export function HunterRankCard({ level, xp, xpForNextLevel, promotions = [], rewards = {}, xpModel, className = "" }: {
+export function HunterRankCard({ level, xp, xpForNextLevel, promotions = [], rewards = {}, xpModel, workoutXpUncertain, className = "" }: {
   level: number;
   xp: number;
   xpForNextLevel: number;
   promotions?: HunterPromotion[];
   rewards?: AppState["hunterXpRewards"];
   xpModel?: AppState["hunterXpModel"];
+  workoutXpUncertain: boolean;
   className?: string;
 }) {
   const { rank, next } = hunterProgress(level);
@@ -102,7 +104,8 @@ export function HunterRankCard({ level, xp, xpForNextLevel, promotions = [], rew
           })}
         </ol>
         <h3 className="mt-5 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Recent Hunter XP</h3>
-        {recentRewards.length ? <ol className="mt-2 divide-y divide-border">{recentRewards.map(reward => <li key={reward.id} className="flex items-center justify-between gap-3 py-2 text-xs"><span className="min-w-0"><span className="block truncate font-semibold text-foreground">{reward.label}</span><span className="text-muted-foreground">{recordedDateLabel(reward.date, "d MMM yyyy")}</span></span><span className="shrink-0 font-semibold text-foreground">{reward.amount ? `+${formatXp(reward.amount)} XP` : "0 XP · daily limit"}</span></li>)}</ol> : <p className="mt-2 text-xs text-muted-foreground">New XP awards will appear here. Earlier XP remains in your saved level and balance, without invented history.</p>}
+        {workoutXpUncertain && <p className="mt-2 text-sm text-muted-foreground">{UNCERTAIN_WORKOUT_XP}</p>}
+        {recentRewards.length ? <ol className="mt-2 divide-y divide-border">{recentRewards.map(reward => <li key={reward.id} className="flex items-center justify-between gap-3 py-2 text-xs"><span className="min-w-0"><span className="block truncate font-semibold text-foreground">{reward.label}</span><span className="text-muted-foreground">{recordedDateLabel(reward.date, "d MMM yyyy")}</span></span><span className="shrink-0 font-semibold text-foreground">{reward.amount ? `+${formatXp(reward.amount)} XP` : "0 XP"}</span></li>)}</ol> : <p className="mt-2 text-xs text-muted-foreground">New XP awards will appear here. Earlier XP remains in your saved level and balance, without invented history.</p>}
         {allRewards.length > 8 && <button type="button" onClick={() => setShowAllRewards(value => !value)} className="mt-2 min-h-11 text-sm font-semibold text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">{showAllRewards ? "Show recent awards" : `Show all ${allRewards.length} awards`}</button>}
         <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer font-semibold text-foreground">How Hunter XP works</summary><p className="mt-2">{xpModel === "legacy-current" ? "Your current level keeps its original XP requirement. Later levels use at most 700 XP. " : "Player levels use at most 700 XP each. "}Guided and Gym Studio workouts share a 160 XP daily limit. Gym Studio awards up to 80 XP per recorded session. Rest days do not reduce XP.</p></details>
         <p className="mt-3 text-xs text-muted-foreground">Ranks reflect in-app XP, not a medical or fitness assessment. Earlier promotion dates appear only when recorded.</p>

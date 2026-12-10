@@ -20,7 +20,7 @@ try {
   assert.equal(awardHunterXp(restored, reward, "2026-12-09T10:00:00Z"), restored);
 
   const multi = awardHunterXp({ ...legacy, level: 124, xp: 690, hunterXpModel: "ascension" },
-    { ...reward, amount: 18_000 }, "2026-12-09T10:00:00Z");
+    { ...reward, source: "mission", amount: 18_000 }, "2026-12-09T10:00:00Z");
   assert.deepEqual(multi.hunterPromotions.map(promotion => promotion.to), ["SS", "SSS"]);
   assert.ok(multi.xp < playerXpRequirement(multi));
   const capped = { workoutHistory: [{ date: "2026-12-09", xpEarned: 90 }], hunterXpRewards: {

@@ -37,7 +37,7 @@ const PATTERN_XP: Record<Pattern, number> = {
 };
 
 export function xpForMove(m: Move): number {
-  return PATTERN_XP[m.pattern] ?? 8;
+  return Object.hasOwn(PATTERN_XP, m.pattern) ? PATTERN_XP[m.pattern] : 8;
 }
 
 function parseWeightKg(weight: string | undefined): number | null {
