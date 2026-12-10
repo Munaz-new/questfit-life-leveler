@@ -1,3 +1,4 @@
+import { selectWorkspace } from "@/lib/leveluplife/workspace";
 import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -62,14 +63,14 @@ function Profile() {
       navigate({ to: "/auth" });
       return;
     }
-    if (!confirm("Signing out clears your QuestFit workout history, routines and preferences from this device. Continue?")) return;
-    const { error } = await supabase.auth.signOut();
+    if (!confirm("Sign out and keep this account’s progress on this device?")) return;
+    const { error } = await supabase.auth.signOut({ scope: "local" });
     if (error) {
       toast.error(error.message);
       return;
     }
-    resetAll();
-    navigate({ to: "/auth" });
+    selectWorkspace("guest");
+    window.location.replace("/auth");
   }
 
   function pickMode(id: MotivationStyle) {

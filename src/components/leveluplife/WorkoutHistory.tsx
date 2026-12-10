@@ -1,5 +1,6 @@
+import { recordedDateLabel } from "@/lib/leveluplife/workoutActivity";
 import { useState } from "react";
-import { addDays, addMonths, format, getDaysInMonth, parseISO, startOfMonth, startOfWeek } from "date-fns";
+import { addDays, addMonths, format, getDaysInMonth, startOfMonth, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/leveluplife/Shell";
@@ -146,7 +147,7 @@ export function WorkoutHistory({ sessions }: { sessions: SummaryState[] }) {
 
                 <p className="mt-1 text-xs text-muted-foreground">
                   <time dateTime={session.date}>
-                    {format(parseISO(session.date), "MMM d, yyyy")}
+                    {recordedDateLabel(session.date, "MMM d, yyyy")}
                   </time>
                   {" · "}
                   {session.completedMoves}/{session.totalMoves} exercises

@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await page.goto(url + "/auth");
-    await page.getByText("Continue as guest").click();
+    await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
     for (let n = 0; n < 7; n++) await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.getByText("Generate my system").click();
     await page.waitForURL("**/home");

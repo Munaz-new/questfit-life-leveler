@@ -9,17 +9,30 @@ import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.webkit.*;
 import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.io.IOException;
 import java.net.URLConnection;
 
 public final class QuestFitActivity extends Activity {
     private static final String HOST = "questfit-life-leveler.vercel.app";
     private static final String BACKUP_PREFS = "questfit_backup_destination";
+    private static final String AUTH_CALLBACK = "app.questfit.mobile://auth/callback";
     private WebView page;
     private android.view.ContextThemeWrapper webTheme;
     private Uri pendingBackupUri;
     private String pendingBackupScope;
     private boolean updatingBackup;
+    private boolean pendingManualExport;
+    private boolean privateBackupExport;
+    private String transferId;
+    private int transferSize;
+    private static final java.util.concurrent.ExecutorService FILE_WRITES =
+        java.util.concurrent.Executors.newSingleThreadExecutor();
+    static final int MAX_BACKUP_BYTES = 32 * 1024 * 1024;
 
     private void applyAppearance(boolean light) {
         int theme = light ? android.R.style.Theme_Material_Light_NoActionBar : android.R.style.Theme_Material_NoActionBar;
@@ -41,13 +54,18 @@ public final class QuestFitActivity extends Activity {
         webTheme = new android.view.ContextThemeWrapper(this, android.R.style.Theme_Material_NoActionBar);
         page = new WebView(webTheme);
         page.addJavascriptInterface(new Object() {
-            @JavascriptInterface public void setLight(boolean light) { if (trustedPage()) runOnUiThread(() -> applyAppearance(light)); }
+            @JavascriptInterface public void setLight(boolean light) {
+                // JavaScript interfaces run off the UI thread, including the origin check.
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed() && trustedPage()) applyAppearance(light);
+                });
+            }
         }, "QuestFitAppearance");
         page.setBackgroundColor(0xff0a101b);
         setContentView(page);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.29");
+        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.31");
         settings.setDomStorageEnabled(true);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
@@ -65,9 +83,12 @@ public final class QuestFitActivity extends Activity {
                 if (!HOST.equals(url.getAuthority())) return null;
                 String path = url.getEncodedPath();
                 if (path == null || path.contains("..") || path.contains("%")) return null;
-                if (request.isForMainFrame() && "/".equals(path) && url.getQuery() == null) {
-                    path = "/launch.html";
-                } else if (!(path.startsWith("/assets/") || path.startsWith("/gymmane/") || path.startsWith("/gym-client/"))) {
+                if (request.isForMainFrame() && packagedRoute(path)) {
+                    if ("/".equals(path)) path = "/launch.html";
+                    else if ("/auth".equals(path) || "/auth/".equals(path)) path = "/auth.html";
+                    else path = "/app.html";
+                } else if (!(path.startsWith("/assets/") || path.startsWith("/gymmane/") || path.startsWith("/gym-client/") ||
+                    path.equals("/manifest.webmanifest") || path.equals("/icon-192.png") || path.equals("/icon-512.png"))) {
                     return null;
                 }
                 String type = URLConnection.guessContentTypeFromName(path);
@@ -75,10 +96,15 @@ public final class QuestFitActivity extends Activity {
                 if (path.endsWith(".js") || path.endsWith(".mjs")) type = "application/javascript";
                 if (path.endsWith(".css")) type = "text/css";
                 if (path.endsWith(".svg")) type = "image/svg+xml";
+                if (path.endsWith(".md")) type = "text/plain";
+                if (path.endsWith(".webmanifest")) type = "application/manifest+json";
                 if (path.endsWith(".webp")) type = "image/webp";
                 try {
                     return new WebResourceResponse(type, null, getAssets().open(path.substring(1)));
                 } catch (IOException missing) {
+                    if (request.isForMainFrame() && packagedRoute(url.getEncodedPath()))
+                        return new WebResourceResponse("text/plain", "UTF-8", 404, "Missing app shell", null,
+                            new ByteArrayInputStream(new byte[0]));
                     return null;
                 }
             }
@@ -89,6 +115,7 @@ public final class QuestFitActivity extends Activity {
                     String scope = url.getQueryParameter("scope");
                     if ("status".equals(action)) sendBackupStatus();
                     else if ("connect".equals(action) && validScope(scope)) {
+                        if (!beginTransfer(url)) return true;
                         pendingBackupScope = scope;
                         Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
                         save.setType("application/octet-stream");
@@ -96,7 +123,7 @@ public final class QuestFitActivity extends Activity {
                         save.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                         try { startActivityForResult(save, 3); }
                         catch (ActivityNotFoundException e) { pendingBackupScope = null; finishExport("File picker unavailable", false); }
-                    } else if ("update".equals(action) && validScope(scope)) updateBackup(scope);
+                    } else if ("update".equals(action) && validScope(scope)) { if (beginTransfer(url)) updateBackup(scope); }
                     else if ("auto".equals(action) && validScope(scope)) {
                         if (scope.equals(backupPrefs().getString("scope", "")) && hasBackupPermission())
                             backupPrefs().edit().putBoolean("auto", "1".equals(url.getQueryParameter("enabled"))).apply();
@@ -110,13 +137,25 @@ public final class QuestFitActivity extends Activity {
                     Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
                     save.setType(name.endsWith("json") ? "application/json" : name.endsWith("qfit") ? "application/octet-stream" : "image/" + name.substring(name.lastIndexOf('.') + 1));
                     save.putExtra(Intent.EXTRA_TITLE, name);
+                    if (!beginTransfer(url)) return true;
+                    privateBackupExport = name.endsWith(".qfit");
+                    save.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    pendingManualExport = true;
                     try { startActivityForResult(save, 2); }
-                    catch (ActivityNotFoundException e) { finishExport("File picker unavailable", false); }
+                    catch (ActivityNotFoundException e) { pendingManualExport = false; finishExport("File picker unavailable", false); }
                     return true;
                 }
-                if ("https".equals(url.getScheme()) && HOST.equals(url.getHost())) return false;
+                if ("https".equals(url.getScheme()) && HOST.equals(url.getAuthority()) &&
+                    (!request.isForMainFrame() || packagedRoute(url.getEncodedPath()))) return false;
                 if (request.isForMainFrame() && "https".equals(url.getScheme())) {
-                    try { startActivity(new Intent(Intent.ACTION_VIEW, url)); }
+                    try {
+                        if (trustedPage() && "/auth/v1/authorize".equals(url.getPath()) &&
+                            "google".equals(url.getQueryParameter("provider")) &&
+                            AUTH_CALLBACK.equals(url.getQueryParameter("redirect_to")) &&
+                            url.getQueryParameter("code_challenge") != null)
+                            getPreferences(MODE_PRIVATE).edit().putLong("authStarted", System.currentTimeMillis()).apply();
+                        startActivity(new Intent(Intent.ACTION_VIEW, url));
+                    }
                     catch (ActivityNotFoundException ignored) { }
                 }
                 return true;
@@ -148,12 +187,42 @@ public final class QuestFitActivity extends Activity {
                 return true;
             }
         });
-        if (state == null || page.restoreState(state) == null) page.loadUrl("https://" + HOST + "/");
+        if (!receiveSignIn(getIntent()) && (state == null || page.restoreState(state) == null)) page.loadUrl("https://" + HOST + "/");
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        receiveSignIn(intent);
+    }
+
+    private boolean receiveSignIn(Intent intent) {
+        Uri uri = intent == null ? null : intent.getData();
+        if (uri == null || !Intent.ACTION_VIEW.equals(intent.getAction()) || !uri.isHierarchical() ||
+            !"app.questfit.mobile".equals(uri.getScheme()) || !"auth".equals(uri.getEncodedAuthority()) ||
+            !"/callback".equals(uri.getEncodedPath()) || uri.getFragment() != null) return false;
+        long age = System.currentTimeMillis() - getPreferences(MODE_PRIVATE).getLong("authStarted", 0);
+        if (age < 0 || age > 15 * 60 * 1000) return false;
+        String code = uri.getQueryParameter("code");
+        boolean failed = uri.getQueryParameter("error") != null;
+        if (!failed && (code == null || !code.matches("[A-Za-z0-9._~-]{1,512}"))) return false;
+        getPreferences(MODE_PRIVATE).edit().remove("authStarted").apply();
+        // The SDK exchanges the code with the verifier in the initiating WebView.
+        Uri.Builder target = Uri.parse("https://" + HOST + "/auth").buildUpon();
+        if (failed) target.appendQueryParameter("signin", "failed");
+        else target.appendQueryParameter("code", code);
+        page.loadUrl(target.build().toString());
+        return true;
+    }
+
+    private static boolean packagedRoute(String path) {
+        return path != null && ("/".equals(path) || path.matches("/(auth|home|profile|onboarding|progress(-mirror)?|daily-coaching|body|nutrition|journal|history|quests|gym-studio|workout(/(play|tools|summary|routines))?|exercises(/[a-zA-Z0-9_-]+)?)/?"));
     }
 
     private boolean trustedPage() {
-        String pageUrl = page.getUrl();
-        return pageUrl != null && ("https://" + HOST).equals(Uri.parse(pageUrl).getScheme() + "://" + Uri.parse(pageUrl).getAuthority());
+        String current = page.getUrl();
+        if (current == null) return false;
+        Uri url = Uri.parse(current);
+        return "https".equals(url.getScheme()) && HOST.equals(url.getAuthority()) && packagedRoute(url.getEncodedPath());
     }
 
     private boolean validScope(String scope) {
@@ -173,7 +242,7 @@ public final class QuestFitActivity extends Activity {
         Uri uri = backupUri();
         if (uri == null) return false;
         for (android.content.UriPermission grant : getContentResolver().getPersistedUriPermissions())
-            if (uri.equals(grant.getUri()) && grant.isWritePermission()) return true;
+            if (uri.equals(grant.getUri()) && grant.isWritePermission() && grant.isReadPermission()) return true;
         return false;
     }
 
@@ -227,11 +296,26 @@ public final class QuestFitActivity extends Activity {
             return;
         }
         updatingBackup = true;
-        try {
-            java.io.OutputStream out = getContentResolver().openOutputStream(backupUri(), "wt");
-            if (out == null) throw new IOException();
-            writeChunk(out, 0);
-        } catch (Exception e) { finishExport("Could not write to backup destination", false); }
+        prepareExport(backupUri(), true);
+    }
+
+    private boolean beginTransfer(Uri command) {
+        String id = command.getQueryParameter("transfer");
+        if (id == null || !id.matches("[a-f0-9-]{36}")) return false;
+        if (transferId != null) {
+            reportExport(id, false, "Another file operation is still open. Finish it and try again.");
+            return false;
+        }
+        try { transferSize = Integer.parseInt(command.getQueryParameter("size")); }
+        catch (NumberFormatException e) { reportExport(id, false, "Invalid file size."); return false; }
+        if (transferSize <= 0) { reportExport(id, false, "The export is empty."); return false; }
+        transferId = id;
+        return true;
+    }
+
+    private void reportExport(String id, boolean saved, String message) {
+        if (trustedPage()) page.evaluateJavascript("window.questFitFinishExport?.(" + saved + "," +
+            org.json.JSONObject.quote(message) + "," + org.json.JSONObject.quote(id) + ")", null);
     }
 
     private void finishExport(String message, boolean saved) {
@@ -246,63 +330,98 @@ public final class QuestFitActivity extends Activity {
                 }
                 edit.putString("lastWritten", new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSSXXX", java.util.Locale.US).format(new java.util.Date()));
                 edit.putString("status", "File write completed; cloud synchronization unconfirmed");
-            } else edit.putString("status", "File write failed or was cancelled");
+            } else {
+                edit.putString("status", message == null ? "File write cancelled" : message);
+                if (pendingBackupUri != null && !pendingBackupUri.equals(backupUri())) releaseBackupPermission(pendingBackupUri);
+            }
             edit.apply();
             pendingBackupUri = null;
             pendingBackupScope = null;
             updatingBackup = false;
         }
-        if (trustedPage()) page.evaluateJavascript("window.questFitFinishExport?.(" + saved + ")", null);
-        if (message != null) android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show();
+        reportExport(transferId, saved, message == null ? "Export cancelled." : message);
+        transferId = null;
     }
 
-    private void writeChunk(java.io.OutputStream out, int offset) {
-        if (!trustedPage()) {
-            try { out.close(); } catch (IOException ignored) { }
-            finishExport(null, false);
+    // Gather the entire WebView payload before opening a user's document for truncation.
+    // Unlink the temporary file while its descriptors are open, including on process death.
+    private void prepareExport(Uri target, boolean backup) {
+        if (target == null || !"content".equals(target.getScheme())) {
+            finishExport("Choose a document from the Android file picker", false);
             return;
         }
-        page.evaluateJavascript("window.questFitReadExport?.(" + offset + ")", value -> {
+        try {
+            File file = File.createTempFile("export-", ".tmp", getCacheDir());
+            FileOutputStream out = new FileOutputStream(file);
+            FileInputStream in;
+            try { in = new FileInputStream(file); }
+            catch (IOException e) { out.close(); throw e; }
+            finally { file.delete(); }
+            readChunk(target, backup, in, out, 0);
+        } catch (IOException e) { finishExport("Insufficient device storage to prepare the export", false); }
+    }
+
+    private void readChunk(Uri target, boolean backup, FileInputStream in, FileOutputStream out, int offset) {
+        page.evaluateJavascript(trustedPage() ? "window.questFitReadExport?.(" + offset + "," + org.json.JSONObject.quote(transferId) + ")" : "null", value -> {
             try {
                 Object result = new org.json.JSONTokener(value).nextValue();
-                if (!(result instanceof String)) throw new IOException();
+                if (!(result instanceof String) || !trustedPage()) throw new IOException();
                 byte[] bytes = android.util.Base64.decode((String) result, android.util.Base64.DEFAULT);
-                if (bytes.length == 0) {
-                    out.close();
-                    finishExport("File saved", true);
-                } else {
+                if (bytes.length > 32768 || (long) offset + bytes.length > transferSize || (backup && (long) offset + bytes.length > MAX_BACKUP_BYTES)) throw new IOException();
+                if (bytes.length > 0) {
                     out.write(bytes);
-                    writeChunk(out, offset + bytes.length);
+                    readChunk(target, backup, in, out, offset + bytes.length);
+                    return;
                 }
+                if (offset != transferSize) throw new IOException();
+                out.close();
+                final boolean replaceExisting = updatingBackup || (backup && target.equals(backupUri()));
+                FILE_WRITES.execute(() -> {
+                    String failure = null;
+                    try (InputStream staged = in) { writeDocument(target, staged, replaceExisting); }
+                    catch (IOException e) { failure = e.getMessage() != null ? e.getMessage() : "File write failed. Check the document provider."; }
+                    catch (RuntimeException e) { failure = "Check the document permission and try again."; }
+                    final String message = failure;
+                    runOnUiThread(() -> { if (!isDestroyed()) finishExport(message == null ? "File saved" : message, message == null); });
+                });
             } catch (Exception e) {
                 try { out.close(); } catch (IOException ignored) {}
-                finishExport("Could not finish saving the file", false);
+                try { in.close(); } catch (IOException ignored) {}
+                finishExport("Could not prepare the complete export. The destination was untouched.", false);
             }
         });
     }
 
+    private void writeDocument(Uri target, InputStream input, boolean replaceExisting) throws IOException {
+        BackupDocumentWriter.Document document = new BackupDocumentWriter.Document() {
+            public InputStream openInput() throws IOException { return getContentResolver().openInputStream(target); }
+            public OutputStream openOutput() throws IOException { return getContentResolver().openOutputStream(target, "wt"); }
+        };
+        if (replaceExisting) {
+            String name = java.util.UUID.nameUUIDFromBytes(target.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+            BackupDocumentWriter.replace(document, input, new File(getNoBackupFilesDir(), name + ".qfit"));
+        } else BackupDocumentWriter.writeToProvider(document, input);
+    }
+
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == 2) {
+        // A recreated Activity has no original JS payload. Leave the selected file intact.
+        if (request == 2 && pendingManualExport) {
+            pendingManualExport = false;
             if (result == RESULT_OK && data != null && data.getData() != null && trustedPage()) {
-                try {
-                    java.io.OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt");
-                    if (out == null) throw new IOException();
-                    writeChunk(out, 0);
-                } catch (Exception e) { finishExport("Could not open destination", false); }
+                prepareExport(data.getData(), privateBackupExport);
             } else { finishExport(null, false); }
         }
-        if (request == 3) {
+        if (request == 3 && validScope(pendingBackupScope)) {
             if (result == RESULT_OK && data != null && data.getData() != null && trustedPage()) {
                 Uri uri = data.getData();
                 try {
                     int flags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                    if ((flags & Intent.FLAG_GRANT_WRITE_URI_PERMISSION) == 0) throw new SecurityException("Write access not granted");
+                    if (flags != (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION))
+                        throw new SecurityException("Read and write access required for safe updates");
                     getContentResolver().takePersistableUriPermission(uri, flags);
                     pendingBackupUri = uri;
-                    java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt");
-                    if (out == null) throw new IOException();
-                    writeChunk(out, 0);
+                    prepareExport(uri, true);
                 } catch (Exception e) {
                     if (!uri.equals(backupUri())) releaseBackupPermission(uri);
                     pendingBackupUri = null;
@@ -328,5 +447,64 @@ public final class QuestFitActivity extends Activity {
     @Override public void onBackPressed() {
         if (page.canGoBack()) page.goBack();
         else super.onBackPressed();
+    }
+}
+
+// Kept in this compilation unit for the standalone Android build.
+final class BackupDocumentWriter {
+    interface Document {
+        InputStream openInput() throws IOException;
+        OutputStream openOutput() throws IOException;
+    }
+
+    private static void copy(InputStream input, OutputStream output, long limit) throws IOException {
+        byte[] buffer = new byte[32768];
+        long total = 0;
+        int n;
+        while ((n = input.read(buffer)) != -1) {
+            total += n;
+            if (total > limit) throw new IOException("Select a new backup file. The existing file exceeds 32 MB.");
+            output.write(buffer, 0, n);
+        }
+    }
+
+    static void writeToProvider(Document target, InputStream input) throws IOException {
+        try (OutputStream out = target.openOutput()) {
+            if (out == null) throw new IOException("The document provider is unavailable.");
+            copy(input, out, Long.MAX_VALUE);
+        }
+    }
+
+    private static void restorePrevious(Document target, File previous) throws IOException {
+        try (FileInputStream input = new FileInputStream(previous)) { writeToProvider(target, input); }
+        if (!previous.delete()) throw new IOException("Could not finish file recovery on this device.");
+    }
+
+    static void replace(Document target, InputStream input, File previous) throws IOException {
+        // SAF does not guarantee atomic replacement. A retry recovers an
+        // interrupted write before accepting another replacement.
+        if (previous.exists()) {
+            restorePrevious(target, previous);
+            throw new IOException("Previous file recovered after an interrupted write. Retry to save the new backup.");
+        }
+        File temp = new File(previous.getParentFile(), previous.getName() + ".partial");
+        try {
+            try (InputStream old = target.openInput();
+                 FileOutputStream saved = new FileOutputStream(temp)) {
+                if (old == null) throw new IOException("The provider could not read the existing document. Choose a new file.");
+                copy(old, saved, QuestFitActivity.MAX_BACKUP_BYTES);
+                saved.getFD().sync();
+            }
+            if (temp.length() > 0 && !temp.renameTo(previous)) throw new IOException("Could not protect the existing backup.");
+        } finally { temp.delete(); }
+        try { writeToProvider(target, input); }
+        catch (IOException | RuntimeException failure) {
+            if (previous.exists()) {
+                try { restorePrevious(target, previous); }
+                catch (IOException | RuntimeException e) { throw new IOException("Previous bytes are protected on this device. Reconnect and retry the same backup file."); }
+            }
+            throw new IOException("File write failed. Check storage, connectivity and provider access.");
+        }
+        if (previous.exists() && !previous.delete()) throw new IOException("Could not finish the backup update. Retry this file.");
     }
 }

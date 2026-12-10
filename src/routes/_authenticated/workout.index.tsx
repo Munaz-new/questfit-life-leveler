@@ -19,7 +19,7 @@ interface Search {
 export const Route = createFileRoute("/_authenticated/workout/")({
   head: () => ({ meta: [{ title: "Mission Briefing — LevelUp Life" }] }),
   validateSearch: (s: Record<string, unknown>): Search => ({
-    protocol: typeof s.protocol === "string" ? (s.protocol as ProtocolId) : undefined,
+    protocol: typeof s.protocol === "string" && Object.hasOwn(PROTOCOLS, s.protocol) ? (s.protocol as ProtocolId) : undefined,
   }),
   component: Briefing,
 });

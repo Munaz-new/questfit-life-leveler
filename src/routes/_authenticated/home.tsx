@@ -1,5 +1,6 @@
 import { muscleLabel } from "@/lib/leveluplife/exercises/muscleLabel";
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BicepsFlexed,
@@ -24,6 +25,11 @@ import { gymManeArtUrl } from "@/lib/leveluplife/exercises/gymmaneArt";
 import { WeeklyWorkoutActivity } from "@/components/leveluplife/WeeklyWorkoutActivity";
 import { StreakIndicator } from "@/components/leveluplife/StreakIndicator";
 import { modeFor } from "@/lib/leveluplife/modes";
+import { readStudioWorkouts, studioStorageKey } from "@/lib/leveluplife/studioProgression";
+import { recommendWorkouts, trainingPreferences } from "@/lib/leveluplife/workoutRecommendation";
+import { workoutDateKey } from "@/lib/leveluplife/workoutActivity";
+import type { TrainingPreferences } from "@/lib/leveluplife/types";
+import type { ProgressionWorkout } from "@/lib/leveluplife/progression";
 import trainingPhoto from "@/assets/exercise-library/push_bw/step-0.webp";
 
 export const Route = createFileRoute("/_authenticated/home")({
@@ -51,14 +57,29 @@ const headerDate = new Intl.DateTimeFormat(undefined, {
 });
 
 function Dashboard() {
-  const { state, workoutActivity } = useApp();
+  const { state, workoutActivity, startMission, setTrainingPreferences } = useApp();
+  const { user } = Route.useRouteContext();
+  const navigate = useNavigate();
+  const [showAlternatives, setShowAlternatives] = useState(false);
+  const [chosenId, setChosenId] = useState<string | null>(null);
+  const today = workoutDateKey(workoutActivity.today);
+  const recommendations = useMemo(() => {
+    if (state.activeSession) return [];
+    const scope = user?.id ?? "guest";
+    let studio: ProgressionWorkout[] = [];
+    try { studio = readStudioWorkouts(localStorage.getItem(studioStorageKey(scope)), scope); } catch { /* No Studio records available. */ }
+    return recommendWorkouts(state, workoutActivity, studio, today);
+  }, [state, workoutActivity, today, user?.id]);
+  const preferred = trainingPreferences(state, today);
+  const recommendation = recommendations.find(item => item.id === chosenId) ?? recommendations[0];
+  const changePreference = (update: Partial<TrainingPreferences>) => { setChosenId(null); setTrainingPreferences({ ...preferred, ...update, updatedOn: today }); };
   if (!state.onboarded) return <Navigate to="/auth" replace />;
   const session = state.activeSession;
   const index = session
     ? Math.min(session.cursor + Number(session.inRest), session.order.length - 1)
     : 0;
   const move = session && exerciseById(session.order[index]);
-  const artwork = move && gymManeArtUrl(move.id);
+  const artwork = (move || recommendation?.session.main[0]) && gymManeArtUrl((move || recommendation!.session.main[0]).id);
   const muscles = [...new Set(session?.session.main.flatMap(({ id }) =>
     exerciseById(id)?.primaryMuscles ?? [],
   ))];
@@ -81,17 +102,36 @@ function Dashboard() {
           ) : (
             <img src={trainingPhoto} alt="" fetchPriority="high" />
           )}
-          <div>
-            <p>{session ? `Exercise ${index + 1} of ${session.order.length}` : "Guided session"}</p>
-            <h2>{session?.session.protocolName || "Today’s workout"}</h2>
-            {session && session.session.durationMin > 0 && <p>About {session.session.durationMin} min</p>}
-            {muscles.length > 0 && <p>{muscles.map(muscleLabel).join(", ")}</p>}
+          <div className="desk-session-copy">
+            <p>{session ? `Exercise ${index + 1} of ${session.order.length}` : "Today’s workout"}</p>
+            <h2>{session?.session.protocolName || recommendation?.name || "Guided session"}</h2>
+            {session ? session.session.durationMin > 0 && <p>About {session.session.durationMin} min</p> : recommendation && <p>About {recommendation.durationMin} min · {recommendation.exerciseCount} exercises</p>}
+            {(session ? muscles : recommendation?.muscles ?? []).length > 0 && <p>{(session ? muscles : recommendation?.muscles ?? []).map(muscleLabel).join(", ")}</p>}
             {move && <p>Next up: {move.name}</p>}
-            <Link className="desk-start" to={session ? "/workout/play" : "/workout"}>
-              {session ? "Resume workout" : "Start workout"} <ArrowUpRight size={18} />
-            </Link>
+            {!session && recommendation && <p className="desk-reason">{recommendation.reason}</p>}
+            {session ? <Link className="desk-start" to="/workout/play">Resume workout <ArrowUpRight size={18} /></Link> :
+              recommendation ? <button className="desk-start" type="button" onClick={() => { startMission(recommendation.session); navigate({ to: "/workout/play" }); }}>Start workout <ArrowUpRight size={18} /></button> :
+                <Link className="desk-start" to="/workout">Choose workout <ArrowUpRight size={18} /></Link>}
           </div>
         </section>
+        {!session && recommendation && <div className="desk-recommendation-tools">
+          {recommendation.progressionTip && <p className="text-sm text-muted-foreground">{recommendation.progressionTip} You decide whether to use this suggestion.</p>}
+          <button type="button" className="min-h-11 text-sm font-semibold text-[var(--accent-text)] underline underline-offset-4" aria-expanded={showAlternatives} onClick={() => setShowAlternatives(value => !value)}>{showAlternatives ? "Hide alternatives" : "View alternative workouts"}</button>
+          {showAlternatives && <div className="space-y-3 border-t border-border pt-3">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <label className="text-xs text-muted-foreground">Available time
+                <select className="quest-select mt-1 w-full" value={preferred.durationMin} onChange={event => changePreference({ durationMin: Number(event.target.value) as TrainingPreferences["durationMin"] })}>{[5, 10, 20, 30, 40].map(minutes => <option key={minutes} value={minutes}>{minutes} minutes</option>)}</select>
+              </label>
+              <label className="text-xs text-muted-foreground">Training focus
+                <select className="quest-select mt-1 w-full" value={preferred.focus} onChange={event => changePreference({ focus: event.target.value as TrainingPreferences["focus"] })}>
+                  <option value="balanced">Balanced</option><option value="strength">Strength</option><option value="endurance">Endurance</option><option value="mobility">Mobility</option>
+                </select>
+              </label>
+            </div>
+            <p className="text-xs text-muted-foreground">Recent muscle use is based on recorded exercises. It is not a medical recovery measure.</p>
+            {recommendations.filter(item => item.id !== recommendation.id).map(item => <button key={item.id} type="button" className="flex min-h-11 w-full items-center justify-between gap-3 border-b border-border py-2 text-left text-sm" onClick={() => { setChosenId(item.id); setShowAlternatives(false); }}><span><strong className="block">{item.name}</strong><span className="text-xs text-muted-foreground">{item.reason}</span></span><span className="shrink-0 text-xs text-muted-foreground">{item.durationMin}m</span></button>)}
+          </div>}
+        </div>}
         <WeeklyWorkoutActivity activity={workoutActivity} />
         <nav className="desk-grid" aria-label="Training">
           <Link to="/gym-studio"><Dumbbell />Gym Studio</Link>

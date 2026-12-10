@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useApp } from "@/lib/leveluplife/store";
-import { MobileFrame } from "@/components/leveluplife/Shell";
+import { validBodyRecord } from "@/lib/wellness/records";
+import { MobileFrame, StorageRetry } from "@/components/leveluplife/Shell";
 import { todayKey, useDeviceRecord } from "@/lib/wellness/storage";
 import "@/components/wellness/Wellness.css";
 
@@ -64,8 +65,9 @@ const defaults: Records = { measures: [], custom: [] };
 
 function Measurements() {
   const { user } = Route.useRouteContext();
-  const [data, update] = useDeviceRecord("questfit.body.v1." + (user?.id ?? "guest"), defaults);
+  const [data, update, retry] = useDeviceRecord("questfit.body.v1." + (user?.id ?? "guest"), defaults, validBodyRecord);
   const { entry } = Route.useSearch();
+  if (!data) return <StorageRetry label="Body measurements" onRetry={retry} />;
   return (
     <MeasurementBook
       key={entry}

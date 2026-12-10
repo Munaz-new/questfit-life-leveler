@@ -9,10 +9,19 @@ try {
   Object.defineProperty(globalThis, "navigator", { configurable: true, value: { userAgent: "QuestFitAndroid/1.28" } });
   globalThis.window = {};
   globalThis.location = { set href(value) {
-    commands.push(value);
-    queueMicrotask(() => value.includes("//status") || value.includes("//auto") || value.includes("//disconnect")
-      ? window.questFitBackupStatus({ connected: true, auto: true, scope: "guest", name: "QuestFit-Backup.qfit", lastWritten: "", status: "Ready" })
-      : window.questFitFinishExport(true));
+    const url = new URL(value);
+    const transfer = url.searchParams.get("transfer");
+    if (transfer) {
+      assert.equal(url.searchParams.get("size"), "6");
+      url.searchParams.delete("transfer");
+      url.searchParams.delete("size");
+      assert.equal(window.questFitReadExport(0, "stale"), null);
+      assert.equal(atob(window.questFitReadExport(0, transfer)), "backup");
+      window.questFitFinishExport(false, "Stale callback", "wrong-id");
+    }
+    commands.push(url.href);
+    queueMicrotask(() => transfer ? window.questFitFinishExport(true, "Saved", transfer)
+      : window.questFitBackupStatus({ connected: true, auto: true, scope: "guest", name: "QuestFit-Backup.qfit", lastWritten: "", status: "Ready" }));
   } };
   const status = await backupDestinationStatus();
   assert.equal(status.scope, "guest");

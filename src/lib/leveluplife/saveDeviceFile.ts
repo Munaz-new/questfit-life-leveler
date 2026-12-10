@@ -1,8 +1,8 @@
 // Android asks for a destination with its document picker and reads bounded chunks.
 declare global {
   interface Window {
-    questFitReadExport?: (offset: number) => string;
-    questFitFinishExport?: (saved: boolean) => void;
+    questFitReadExport?: (offset: number, transfer: string) => string | null;
+    questFitFinishExport?: (saved: boolean, message: string, transfer: string) => void;
     questFitBackupStatus?: (status: AndroidBackupStatus) => void;
   }
 }
@@ -35,39 +35,33 @@ export const backupDestinationStatus = () => backupCommand("status");
 export const setAutomaticBackup = (scope: string, enabled: boolean) => backupCommand("auto", scope, enabled);
 export const disconnectBackupDestination = (scope: string) => backupCommand("disconnect", scope);
 
-async function sendBackupBlob(blob: Blob, scope: string, action: "connect" | "update") {
-  if (!isQuestFitAndroid()) throw new Error("A saved destination requires the Android app.");
+function transferDocument(blob: Blob, command: string) {
   return enqueueNative(async () => {
     const bytes = new Uint8Array(await blob.arrayBuffer());
-    window.questFitReadExport = offset => btoa(String.fromCharCode(...bytes.subarray(offset, offset + 32768)));
+    const transfer = crypto.randomUUID();
+    window.questFitReadExport = (offset, id) => id === transfer
+      ? btoa(String.fromCharCode(...bytes.subarray(offset, offset + 32768))) : null;
     return new Promise<boolean>((resolve, reject) => {
-      window.questFitFinishExport = saved => {
+      window.questFitFinishExport = (saved, message, id) => {
+        if (id !== transfer) return;
         delete window.questFitReadExport;
         delete window.questFitFinishExport;
-        saved ? resolve(true) : reject(new Error("The destination could not be written. Check storage, connectivity or file access."));
+        saved ? resolve(true) : reject(new Error(message || "The document could not be saved."));
       };
-      location.href = `questfit-backup://${action}?scope=${encodeURIComponent(scope)}`;
+      location.href = `${command}&transfer=${transfer}&size=${bytes.length}`;
     });
   });
+}
+
+function sendBackupBlob(blob: Blob, scope: string, action: "connect" | "update") {
+  if (!isQuestFitAndroid()) return Promise.reject(new Error("A saved destination requires the Android app."));
+  return transferDocument(blob, `questfit-backup://${action}?scope=${encodeURIComponent(scope)}`);
 }
 
 export const connectBackupDestination = (blob: Blob, scope: string) => sendBackupBlob(blob, scope, "connect");
 export const updateBackupDestination = (blob: Blob, scope: string) => sendBackupBlob(blob, scope, "update");
 export async function saveDeviceFile(blob: Blob, name: string): Promise<boolean> {
-  if (isQuestFitAndroid()) {
-    return enqueueNative(async () => {
-      const bytes = new Uint8Array(await blob.arrayBuffer());
-      window.questFitReadExport = offset => btoa(String.fromCharCode(...bytes.subarray(offset, offset + 32768)));
-      return new Promise<boolean>((resolve, reject) => {
-        window.questFitFinishExport = saved => {
-          delete window.questFitReadExport;
-          delete window.questFitFinishExport;
-          saved ? resolve(true) : reject(new Error("Export cancelled or could not be saved."));
-        };
-        location.href = "questfit-export://save?name=" + encodeURIComponent(name);
-      });
-    });
-  }
+  if (isQuestFitAndroid()) return transferDocument(blob, "questfit-export://save?name=" + encodeURIComponent(name));
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

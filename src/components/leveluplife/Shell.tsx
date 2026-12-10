@@ -42,6 +42,14 @@ export function MobileFrame({
   );
 }
 
+export function StorageRetry({ label, onRetry }: { label: string; onRetry: () => void }) {
+  return <MobileFrame withNav>
+    <h1 className="text-xl font-semibold">{label}</h1>
+    <p role="alert" className="my-3 text-sm">Your saved entries couldn’t be opened. The original records are still on this device.</p>
+    <button className="gym-pill" onClick={onRetry}>Retry loading entries</button>
+  </MobileFrame>;
+}
+
 export function GlassCard({
   children,
   className = "",

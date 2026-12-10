@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { format, parseISO } from "date-fns";
+import { recordedDateLabel } from "@/lib/leveluplife/workoutActivity";
 import { GlassCard } from "@/components/leveluplife/Shell";
 import { liftHistory, repRecords } from "@/lib/leveluplife/exercises/liftHistory";
 import { useApp } from "@/lib/leveluplife/store";
@@ -31,7 +31,7 @@ export function LiftHistory({ exerciseId }: { exerciseId: string }) {
                     <span className="text-right">
                       <strong>{set.weightKg} kg</strong>{" "}
                       <time dateTime={date} className="ml-2 text-xs text-muted-foreground">
-                        {format(parseISO(date), "MMM d, yyyy")}
+                        {recordedDateLabel(date, "MMM d, yyyy")}
                       </time>
                     </span>
                   </li>
@@ -51,7 +51,7 @@ export function LiftHistory({ exerciseId }: { exerciseId: string }) {
                   <div className="flex flex-wrap justify-between gap-2">
                     <span className="font-medium">{name}</span>
                     <time dateTime={date} className="text-muted-foreground">
-                      {format(parseISO(date), "MMM d, yyyy")}
+                      {recordedDateLabel(date, "MMM d, yyyy")}
                     </time>
                   </div>
                   <ol className="mt-1 space-y-1 text-muted-foreground">

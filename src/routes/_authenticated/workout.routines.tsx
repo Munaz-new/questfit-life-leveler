@@ -8,8 +8,8 @@ import { RoutineExport, RoutineLibrary } from "@/components/leveluplife/RoutineL
 import { MuscleSession } from "@/components/leveluplife/MuscleSession";
 import { GymSchedule } from "@/components/leveluplife/GymSchedule";
 import { EXERCISES } from "@/lib/leveluplife/exercises/library";
+import { sessionForRoutine } from "@/lib/leveluplife/engine/routineSession";
 import { ROUTINE_MOVES } from "@/lib/leveluplife/engine/patterns";
-import { parseTarget } from "@/lib/leveluplife/engine/xp";
 import { useApp } from "@/lib/leveluplife/store";
 import type { WorkoutRoutine } from "@/lib/leveluplife/types";
 
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/workout/routines")({
   head: () => ({ meta: [{ title: "Gym routines — LevelUp Life" }] }),
 });
 
-const moveById = new Map(ROUTINE_MOVES.map((move) => [move.id, move]));
+const moveById = new Map(ROUTINE_MOVES.map(move => [move.id, move]));
 
 function Routines() {
   const navigate = useNavigate();
@@ -26,28 +26,9 @@ function Routines() {
   const [draft, setDraft] = useState<WorkoutRoutine | null>(null);
 
   function start(routine: WorkoutRoutine) {
-    const main = routine.exercises.flatMap(({ id, target, rest }) => {
-      const move = moveById.get(id);
-      return move ? [{ ...move, reps: target, rest }] : [];
-    });
-    if (state.activeSession || !main.length) return;
-    const duration = main.reduce((total, move) => {
-      const target = parseTarget(move.reps);
-      const seconds =
-        target.kind === "time" ? target.seconds * (target.sets ?? 1) : target.sets * 30;
-      return total + seconds + move.rest;
-    }, 0);
-    startMission({
-      id: crypto.randomUUID(),
-      protocolId: `routine-${routine.id}`,
-      protocolName: routine.name,
-      reason: "Your saved routine.",
-      durationMin: Math.ceil(duration / 60),
-      intensity: "moderate",
-      warmup: [],
-      main,
-      cooldown: [],
-    });
+    const session = sessionForRoutine(routine);
+    if (state.activeSession || !session) return;
+    startMission(session);
     navigate({ to: "/workout/play" });
   }
 

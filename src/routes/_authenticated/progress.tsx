@@ -1,6 +1,6 @@
+import { recordedDateLabel } from "@/lib/leveluplife/workoutActivity";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
-import { format, parseISO } from "date-fns";
 import {
   Dialog,
   DialogContent,
@@ -281,7 +281,7 @@ function ProgressDetails({
                   <div className="min-w-0 break-words">
                     <p>{label}</p>
                     <time dateTime={date} className="text-xs text-muted-foreground">
-                      {format(parseISO(date), "d MMM yyyy")}
+                      {recordedDateLabel(date, "d MMM yyyy")}
                     </time>
                   </div>
                   <span className="shrink-0 font-semibold tabular-nums text-primary">

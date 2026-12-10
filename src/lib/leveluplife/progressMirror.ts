@@ -1,3 +1,4 @@
+import { workspaceKey } from "./workspace";
 
 // ---------- Types ----------
 export type PhotoView = "front" | "side" | "back" | "closeup";
@@ -74,12 +75,12 @@ export const ACHIEVEMENTS: AchievementDef[] = [
 const OPTIN_KEY = "leveluplife.mirror.optin";
 export function setOnboardingOptIn(v: boolean) {
   try {
-    localStorage.setItem(OPTIN_KEY, v ? "1" : "0");
+    localStorage.setItem(workspaceKey(OPTIN_KEY), v ? "1" : "0");
   } catch {}
 }
 export function getOnboardingOptIn(): boolean | null {
   try {
-    const v = localStorage.getItem(OPTIN_KEY);
+    const v = localStorage.getItem(workspaceKey(OPTIN_KEY));
     if (v === null) return null;
     return v === "1";
   } catch {
@@ -93,7 +94,7 @@ export type MirrorRow = { id: string; kind: "photo"; value: ProgressPhoto; image
 
 function database(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open("questfit-progress-mirror", 1);
+    const request = indexedDB.open(workspaceKey("questfit-progress-mirror"), 1);
     request.onupgradeneeded = () => {
       const store = request.result.createObjectStore("entries", { keyPath: "id" });
       store.createIndex("kind", "kind");
@@ -108,8 +109,13 @@ async function transact<T>(mode: IDBTransactionMode, action: (store: IDBObjectSt
   try {
     return await new Promise<T>((resolve, reject) => {
       const tx = db.transaction("entries", mode);
-      const request = action(tx.objectStore("entries"));
-      tx.oncomplete = () => resolve(request.result);
+      try {
+        const request = action(tx.objectStore("entries"));
+        tx.oncomplete = () => resolve(request.result);
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
       tx.onabort = () => reject(tx.error ?? new Error("Storage operation interrupted"));
     });
   } finally { db.close(); }
@@ -120,8 +126,8 @@ async function entries<K extends MirrorRow["kind"]>(kind: K) {
 }
 
 export async function setMirrorEnabled(enabled: boolean) {
-  localStorage.setItem(OPTIN_KEY, enabled ? "1" : "0");
   if (enabled) await unlockAchievement("transformation_started");
+  localStorage.setItem(workspaceKey(OPTIN_KEY), enabled ? "1" : "0");
 }
 
 export async function listPhotos() {
@@ -191,13 +197,21 @@ export async function backupMirrorRows(includePhotos: boolean): Promise<MirrorRo
 export async function replaceMirrorRows(rows: MirrorRow[], preserveExistingPhotos = false) {
   if (!validateMirrorRows(rows))
     throw new Error("Backup contains invalid or duplicate Mirror entries.");
-  const existingPhotos = preserveExistingPhotos
-    ? (await backupMirrorRows(true)).filter(row => row.kind === "photo")
-    : [];
-  const merged = [...existingPhotos.filter(row => !rows.some(incoming => incoming.id === row.id)), ...rows];
   await transact("readwrite", store => {
-    store.clear();
-    for (const row of merged) store.put(row);
+    if (!preserveExistingPhotos) {
+      store.clear();
+      for (const row of rows) store.put(row);
+      return store.count();
+    }
+    // Delete only replaced entries in this transaction. Device photos can be
+    // large, and must survive even if another window just added one.
+    const keys = store.getAllKeys();
+    const photoKeys = store.index("kind").getAllKeys("photo");
+    photoKeys.onsuccess = () => {
+      const keep = new Set(photoKeys.result);
+      for (const key of keys.result) if (!keep.has(key)) store.delete(key);
+      for (const row of rows) store.put(row);
+    };
     return store.count();
   });
 }

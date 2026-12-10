@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
     const page=await browser.newPage({viewport:{width:360,height:800},reducedMotion:"reduce"});
     const url=process.env.PREVIEW_URL;
     await page.goto(url+"/auth");
-    await page.getByText("Continue as guest").click();
+    await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
     for(let i=0;i<7;i++) await page.getByRole("button",{name:"Continue",exact:true}).click();
     await page.getByText("Generate my system").click();
     await page.waitForURL("**/home");

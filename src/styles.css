@@ -637,7 +637,7 @@ html[data-appearance="gruvbox"] .quest-shell .catalog-entry a > div:first-child 
 .desk-session {position:relative;isolation:isolate;overflow:hidden;border-radius:var(--card-radius);background:#111e23;color:white}
 .desk-session img {position:absolute;inset:0 0 0 auto;width:58%;height:100%;object-fit:cover;z-index:-2}
 .desk-session:before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#101e23 15%,#101e23e8 45%,transparent);z-index:-1}
-.desk-session div {padding:1.4rem;max-width:76%}
+.desk-session .desk-session-copy {padding:1.4rem;max-width:76%}
 .desk-session h2 {font-size:clamp(1.7rem,5vw,2.5rem);line-height:1.13;font-weight:700;letter-spacing:-.025em;margin:.35rem 0 1rem}
 .desk-start {display:inline-flex;align-items:center;gap:.65rem;background:white;color:#14242a;min-height:var(--touch-height);padding:.6rem 1rem;border-radius:999px;font-weight:650}
 .training-desk section>h2 {font-size:1.15rem;font-weight:700;margin-bottom:.55rem}
@@ -676,6 +676,10 @@ html[data-appearance="gruvbox"] .quest-shell .catalog-entry a > div:first-child 
 .training-desk .desk-grid a {min-width:0;min-height:44px;padding-block:.65rem}
 .desk-session p + p {margin-top:.25rem}
 .desk-session p + .desk-start {margin-top:.65rem}
+.desk-session .desk-reason {font-size:.8rem;line-height:1.35;max-width:25rem}
+.desk-session:has(.desk-reason):before {background:linear-gradient(90deg,#101b23f7 10%,#101b23e8 68%,#101b23a8)}
+.desk-recommendation-tools {display:grid;gap:.4rem}
+@media(max-width:390px){.desk-session .desk-session-copy {max-width:88%;padding:1rem}.desk-session h2 {font-size:1.6rem}}
 .desk-grid {gap:0 1rem}
 .desk-grid a,.desk-row {border:0;border-bottom:1px solid var(--studio-line);background:transparent;border-radius:0;padding:.85rem 0;box-shadow:none}
 .desk-grid a {font-size:.92rem;font-weight:550}

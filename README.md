@@ -72,7 +72,7 @@ The `VITE_` values are public configuration included in the browser build. The c
 2. Configure email authentication and the project's Site URL.
 3. For Google sign-in, enable the Google provider and supply your Google OAuth credentials.
 4. Register the callback URL shown by Supabase in your Google OAuth configuration.
-5. Add your application's `/auth` URL to the allowed Supabase redirect URLs, including the local development URL when needed.
+5. Add your application's `/auth` URL to the allowed Supabase redirect URLs, including the local development URL when needed. For the Android system-browser sign-in flow, also allow the exact redirect URL `app.questfit.mobile://auth/callback`. Rebuild web assets after setting the two public Vite variables. Android file-picker access to Drive is separate from sign-in.
 
 A new database needs its own migrations and configuration. Existing users, files, and application data are not transferred automatically.
 

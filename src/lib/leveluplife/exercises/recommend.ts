@@ -7,6 +7,7 @@ export function scoreExercise(
   ex: Exercise,
   profile: UserProfile | null,
   recentIds: Set<string>,
+  jitter = true,
 ): number {
   let score = 0;
   if (profile) {
@@ -16,6 +17,6 @@ export function scoreExercise(
   }
   if (recentIds.has(ex.id)) score -= 2;
   // Mild jitter so we don't always pick the same top-N.
-  score += Math.random() * 0.5;
+  if (jitter) score += Math.random() * 0.5;
   return score;
 }

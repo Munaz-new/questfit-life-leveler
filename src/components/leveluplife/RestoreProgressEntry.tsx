@@ -32,8 +32,8 @@ export function RestoreProgressEntry({ scope }: { scope: string }) {
   return <div className="space-y-3 rounded-2xl border border-border bg-secondary p-4 text-foreground">
     <p className="text-sm font-semibold">Restore my progress</p>
     <p className="text-xs text-muted-foreground">Choose your QuestFit backup from this device or Google Drive. You may need to select it again after reinstalling Android or changing devices.</p>
-    <input aria-label="QuestFit backup file" type="file" accept=".qfit,.json,application/json,application/octet-stream" className="quest-select w-full text-sm" onChange={event => { setFile(event.target.files?.[0] ?? null); setPreview(null); }} />
-    <input aria-label="Backup password, if encrypted" type="password" autoComplete="off" placeholder="Password, if encrypted" value={password} onChange={event => setPassword(event.target.value)} className="quest-select w-full" />
+    <input aria-label="QuestFit backup file" type="file" disabled={busy} accept=".qfit,.json,application/json,application/octet-stream" className="quest-select w-full text-sm" onChange={event => { setFile(event.target.files?.[0] ?? null); setPreview(null); }} />
+    <input aria-label="Backup password, if encrypted" type="password" autoComplete="off" placeholder="Password, if encrypted" disabled={busy} value={password} onChange={event => { setPassword(event.target.value); setPreview(null); }} className="quest-select w-full" />
     <Button type="button" variant="outline" disabled={!file || busy} onClick={inspect} className="w-full"><FileUp /> Preview backup</Button>
     {preview && <div className="space-y-2 text-xs">
       <p>{preview.data.appState.profile?.displayName ?? "QuestFit profile"} · {preview.summary.workouts} workouts · {preview.summary.xpAwards} XP awards · {preview.summary.photos} photos</p>

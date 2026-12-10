@@ -1,3 +1,4 @@
+import { workspaceKey } from "../workspace";
 /* ────────────────────────────────────────────────────────────────────────
  * Demonstration gender preference.
  *
@@ -13,15 +14,25 @@ import type { Gender } from "./types";
 const KEY = "leveluplife.demoGender";
 const EVENT = "leveluplife:demoGender";
 
+let pending: Gender | undefined;
+
 export function getDemoGender(): Gender {
   if (typeof window === "undefined") return "male";
-  const v = window.localStorage.getItem(KEY);
-  return v === "female" ? "female" : "male";
+  if (pending) return pending;
+  try { return window.localStorage.getItem(workspaceKey(KEY)) === "female" ? "female" : "male"; }
+  catch { return "male"; }
+}
+
+export function persistDemoGender() {
+  if (!pending) return;
+  window.localStorage.setItem(workspaceKey(KEY), pending);
+  pending = undefined;
 }
 
 export function setDemoGender(g: Gender): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(KEY, g);
+  pending = g;
+  try { persistDemoGender(); } catch { /* The profile save retries this preference. */ }
   window.dispatchEvent(new CustomEvent(EVENT, { detail: g }));
 }
 

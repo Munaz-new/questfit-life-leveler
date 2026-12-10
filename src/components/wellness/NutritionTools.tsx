@@ -24,8 +24,9 @@ export function FoodPlanning({ data, update, date }: Props) {
           const title = name.trim();
           if (!title || !items.length) return;
           const grams = Number(yieldGrams);
+          let saved: boolean;
           if (kind === "Meal plan") {
-            update((s) => ({
+            saved = update((s) => ({
               ...s,
               plans: [
                 ...s.plans,
@@ -45,7 +46,7 @@ export function FoodPlanning({ data, update, date }: Props) {
               ingredients: items.map((e) => e.name + " · " + round(e.quantity) + " " + e.unit),
               values: addScaled({}, sum, 100 / grams),
             };
-            update((s) => ({
+            saved = update((s) => ({
               ...s,
               custom: [...s.custom, food],
               batches:
@@ -54,6 +55,7 @@ export function FoodPlanning({ data, update, date }: Props) {
                   : s.batches,
             }));
           }
+          if (!saved) return;
           setName("");
           toast.success("Saved " + title);
         }}

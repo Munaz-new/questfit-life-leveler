@@ -1,3 +1,4 @@
+import { workspaceKey } from "./workspace";
 import { exerciseById } from "./exercises/library";
 import { legacyJournalEntries, type JournalEntry } from "./journal";
 import {
@@ -6,6 +7,7 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -19,11 +21,16 @@ import type {
   SummaryState,
   UserProfile,
   WorkoutRoutine,
+  TrainingPreferences,
 } from "./types";
-import { defaultQuestsFor, defaultSkills, defaultStats } from "./data";
+import { restorePending, recoverInterruptedRestore } from "./backup";
+import { persistDemoGender, setDemoGender } from "./assets/gender";
+import { persistGuestMode } from "./guest";
+import { initialState, readSavedState } from "./savedState";
+import { defaultQuestsFor } from "./data";
 import type { Session } from "./engine/builder";
 import { estimateCalories, parseTarget, xpForMove } from "./engine/xp";
-import { awardHunterXp, playerXpRequirement, restoreHunterXpModel, studioXpAmount, workoutXpRemaining } from "./hunterXp";
+import { awardHunterXp, playerXpRequirement, studioXpAmount, workoutXpRemaining } from "./hunterXp";
 import { generateDay, recalibrateDay } from "./day/engine";
 import { buildHistory } from "./day/history";
 import {
@@ -35,34 +42,6 @@ import { getWorkoutActivity, workoutDateKey, workoutScheduleHistory } from "./wo
 import type { AdaptiveInput, DailyMission, DailyPlan, DayRecord } from "./day/types";
 
 const STORAGE_KEY = "leveluplife.v1";
-
-const initialState: AppState = {
-  onboarded: false,
-  profile: null,
-  level: 1,
-  xp: 0,
-  hunterXpModel: "ascension",
-  streak: 0,
-  quests: [],
-  stats: defaultStats(),
-  skills: defaultSkills(),
-  checkin: null,
-  sittingHoursToday: 0,
-  lastSessionDate: null,
-  lastMoves: [],
-  activeSession: null,
-  lastSummary: null,
-  workoutHistory: [],
-  routines: [],
-  favoriteExerciseIds: [],
-  gymSchedule: { mode: "fixed", week: Array<string>(7).fill(""), rotation: [] },
-  journalNotes: {},
-  adaptiveBoost: 0,
-  recentCompletion: [],
-  dailyPlan: null,
-  adaptiveInput: null,
-  dayRecords: [],
-};
 
 function today(): string {
   return new Date().toISOString().slice(0, 10);
@@ -164,6 +143,7 @@ interface Ctx {
   deleteRoutine: (id: string) => void;
   toggleFavoriteExercise: (id: string) => void;
   setGymSchedule: (schedule: GymSchedule) => void;
+  setTrainingPreferences: (preferences: TrainingPreferences) => void;
   setMuscleTarget: (muscle: string, sets: number) => void;
   saveJournalEntry: (entry: JournalEntry) => void;
   deleteJournalEntry: (id: string) => void;
@@ -215,34 +195,54 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }, s));
   }, []);
 
-  useEffect(() => {
+  const [readError, setReadError] = useState(false);
+  const [saveError, setSaveError] = useState<"storage" | "changed" | null>(null);
+  const lastSavedRaw = useRef<string | null>(null);
+  const [retrySave, setRetrySave] = useState(0);
+  const lastSavedState = useRef<AppState | null>(null);
+  const load = useCallback(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<AppState>;
-        setState(restoreProgressionClaims({
-          ...initialState,
-          ...parsed,
-          hunterXpModel: restoreHunterXpModel(parsed),
-          stats: { ...initialState.stats, ...parsed.stats },
-          activeSession: restoreActiveSession(parsed.activeSession),
-          favoriteExerciseIds: (parsed.favoriteExerciseIds ?? []).filter(id => exerciseById(id)),
-          routines: (parsed.routines ?? []).map(routine => ({
-            ...routine, exercises: routine.exercises.filter(move => exerciseById(move.id)),
-          })),
-          workoutHistory: parsed.workoutHistory ?? (parsed.lastSummary ? [parsed.lastSummary] : []),
-        }));
+      if (restorePending()) {
+        void recoverInterruptedRestore().then(() => window.location.reload()).catch(() => setReadError(true));
+        return;
       }
-    } catch {}
-    setHydrated(true);
+      const raw = localStorage.getItem(workspaceKey(STORAGE_KEY));
+      if (raw !== null) {
+        const stored = readSavedState(raw);
+        const restored = restoreProgressionClaims({
+          ...stored, activeSession: restoreActiveSession(stored.activeSession),
+        });
+        lastSavedState.current = restored;
+        setState(restored);
+      }
+      lastSavedRaw.current = raw;
+      setReadError(false);
+      setHydrated(true);
+    } catch {
+      setReadError(true);
+    }
   }, []);
+  useEffect(load, [load]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || savedState === lastSavedState.current) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch {}
-  }, [state, hydrated]);
+      if (restorePending()) throw new Error("Restore in progress");
+      if (lastSavedRaw.current !== localStorage.getItem(workspaceKey(STORAGE_KEY))) {
+        setSaveError("changed");
+        return;
+      }
+      const raw = JSON.stringify(state);
+      localStorage.setItem(workspaceKey(STORAGE_KEY), raw);
+      lastSavedRaw.current = raw;
+      persistGuestMode();
+      persistDemoGender();
+      lastSavedState.current = savedState;
+      setSaveError(null);
+    } catch {
+      setSaveError("storage");
+    }
+  }, [state, savedState, hydrated, retrySave]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -275,10 +275,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       workoutActivity,
       setProfile: (p) => {
         // Seed the demonstration gender preference from onboarding.
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem("leveluplife.demoGender", p.gender);
-          window.dispatchEvent(new CustomEvent("leveluplife:demoGender", { detail: p.gender }));
-        }
+        setDemoGender(p.gender);
         setState((s) => ({
           ...s,
           profile: p,
@@ -289,10 +286,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setMotivation: (m) =>
         setState((s) => (s.profile ? { ...s, profile: { ...s.profile, motivation: m } } : s)),
       setDemoGenderDefault: (g) => {
-        if (typeof window !== "undefined") {
-          window.localStorage.setItem("leveluplife.demoGender", g);
-          window.dispatchEvent(new CustomEvent("leveluplife:demoGender", { detail: g }));
-        }
+        setDemoGender(g);
         setState((s) => (s.profile ? { ...s, profile: { ...s.profile, gender: g } } : s));
       },
       completeQuest: (id) =>
@@ -574,6 +568,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         gymSchedule,
         workoutScheduleHistory: workoutScheduleHistory(s, gymSchedule, workoutDateKey()),
       })),
+      setTrainingPreferences: (trainingPreferences) => setState((s) => ({ ...s, trainingPreferences })),
       setMuscleTarget: (muscle, sets) => setState(s => ({ ...s, muscleTargets: { ...s.muscleTargets, [muscle]: sets } })),
       saveJournalEntry: (entry) => setState((s) => {
         const current = s.journalEntries ?? legacyJournalEntries(s.journalNotes);
@@ -585,14 +580,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setAppearance: appearance => setState(s => ({ ...s, appearance })),
       resetAll: () => {
         try {
-          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(workspaceKey(STORAGE_KEY));
+          lastSavedRaw.current = null;
         } catch {}
         setState(initialState);
       },
     };
   }, [state, hydrated, workoutActivity, syncStudioWorkouts]);
 
-  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
+  if (readError) return (
+    <main className="mx-auto max-w-md p-6" role="alert">
+      <h1 className="font-semibold">Saved progress couldn’t be opened</h1>
+      <p className="my-3 text-sm">Your original data is still on this device. Check that device storage is available and retry.</p>
+      <button className="gym-pill" onClick={load}>Retry loading progress</button>
+    </main>
+  );
+  return <AppCtx.Provider value={value}>
+    {saveError === "changed" && <p role="alert" className="p-3 text-sm">Saved progress changed in another window. Recent edits here are unsaved. Reopen QuestFit to load the saved progress.</p>}
+    {saveError === "storage" && <div role="alert" className="p-3 text-sm">
+      Recent changes couldn’t be saved. Keep QuestFit open and check available storage.{" "}
+      <button className="underline" onClick={() => setRetrySave(count => count + 1)}>Retry saving</button>
+    </div>}
+    {children}
+  </AppCtx.Provider>;
 }
 
 export function useApp() {

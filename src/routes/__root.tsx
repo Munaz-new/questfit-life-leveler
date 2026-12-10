@@ -13,8 +13,6 @@ import appCss from "../styles.css?url";
 import { useLayoutEffect, useSyncExternalStore } from "react";
 
 import { AppProvider, useApp } from "../lib/leveluplife/store";
-import { HunterPromotionCelebration } from "@/components/leveluplife/HunterPromotionCelebration";
-import { AutomaticBackup } from "@/components/leveluplife/AutomaticBackup";
 import { Toaster } from "sonner";
 
 function NotFoundComponent() {
@@ -126,8 +124,6 @@ function RootComponent() {
       <AppProvider>
         <Outlet />
         <DocumentAppearance />
-        <HunterPromotionCelebration />
-        <AutomaticBackup />
       </AppProvider>
     </QueryClientProvider>
   );
@@ -150,7 +146,11 @@ function DocumentAppearance() {
     const light = appearance === "light" || appearance === "apple-light";
     root.style.colorScheme = light ? "light" : "dark";
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getComputedStyle(root).getPropertyValue("--chrome").trim());
-    (window as Window & {QuestFitAppearance?: {setLight(light:boolean):void}}).QuestFitAppearance?.setLight(light);
+    try {
+      (window as Window & { QuestFitAppearance?: { setLight(light: boolean): void } }).QuestFitAppearance?.setLight(light);
+    } catch {
+      console.warn("QuestFit could not update the Android system bar appearance.");
+    }
   }, [appearance]);
   return <Toaster theme={appearance === "light" || appearance === "apple-light" ? "light" : "dark"} position="top-center" richColors />;
 }

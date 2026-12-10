@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type CSSProperties } from "react";
 import { addDays, parseISO } from "date-fns";
 import { toast } from "sonner";
-import { MobileFrame } from "@/components/leveluplife/Shell";
+import { validNutritionRecord } from "@/lib/wellness/records";
+import { MobileFrame, StorageRetry } from "@/components/leveluplife/Shell";
 import { FoodPicker } from "@/components/wellness/FoodPicker";
 import { FoodPlanning, DailyTrackers } from "@/components/wellness/NutritionTools";
 import { addScaled, nutrientKeys, nutrients, round, type Values } from "@/lib/wellness/catalog";
@@ -16,12 +17,13 @@ export const Route = createFileRoute("/_authenticated/nutrition")({
 
 function Nutrition() {
   const { user } = Route.useRouteContext();
-  const [data, update] = useDeviceRecord(
+  const [data, update, retry] = useDeviceRecord(
     "questfit.nutrition.v1." + (user?.id ?? "guest"),
-    emptyWellness,
+    emptyWellness, validNutritionRecord,
   );
   const [date, setDate] = useState(todayKey);
   const [tab, setTab] = useState("Diary");
+  if (!data) return <StorageRetry label="Nutrition diary" onRetry={retry} />;
   const entries = data.entries.filter((e) => e.day === date);
   const total = entries.reduce((sum, e) => addScaled(sum, e.values, 1), {} as Values);
   const week = Array.from({ length: 7 }, (_, i) => {

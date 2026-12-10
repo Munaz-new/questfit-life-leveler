@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
-
-
+import { accountSignInAvailable, isGuestMode, setGuestMode } from "@/lib/leveluplife/guest";
+import { supabase } from "@/integrations/supabase/client";
 import { useApp } from "@/lib/leveluplife/store";
 
 export const Route = createFileRoute("/")({
@@ -16,11 +16,23 @@ export const Route = createFileRoute("/")({
 
 function Splash() {
   const navigate = useNavigate();
-  const { state } = useApp();
+  const { hydrated, state } = useApp();
 
   useEffect(() => {
-    navigate({ to: state.onboarded ? "/home" : "/auth", replace: true });
-  }, [navigate, state.onboarded]);
+    if (!hydrated) return;
+    let active = true;
+    async function open() {
+      if (state.onboarded && state.profile?.isGuest && !isGuestMode()) {
+        // Recover an existing guest at launch, while keeping explicit sign-in accessible.
+        const session = accountSignInAvailable ? await supabase.auth.getSession() : null;
+        if (!active) return;
+        if (!session?.data.session && !session?.error) setGuestMode(true);
+      }
+      if (active) void navigate({ to: state.onboarded ? "/home" : "/auth", replace: true });
+    }
+    void open().catch(() => { if (active) void navigate({ to: "/auth", replace: true }); });
+    return () => { active = false; };
+  }, [navigate, hydrated, state.onboarded, state.profile?.isGuest]);
 
   return <div role="status" className="studio studio-loading">Opening QuestFit…</div>;
 }

@@ -24,12 +24,13 @@ function rankAndPick(
   n: number,
   profile: UserProfile,
   recentIds: Set<string>,
+  stable: boolean,
 ): Move[] {
   if (!candidates.length) return [];
   const ranked = candidates
     .map((m) => {
       const ex = exerciseById(m.id);
-      const score = ex ? scoreExercise(ex, profile, recentIds) : Math.random();
+      const score = ex ? scoreExercise(ex, profile, recentIds, !stable) : 0;
       return { m, score };
     })
     .sort((a, b) => b.score - a.score);
@@ -44,6 +45,7 @@ export function buildSession(
   profile: UserProfile,
   plan: ProtocolPlan,
   lastMoves: string[] = [],
+  stable = false,
 ): Session {
   const skip = new Set(lastMoves);
   const equipment: Equip[] = (profile.equipment.length ? profile.equipment : ["none"]) as Equip[];
@@ -69,13 +71,13 @@ export function buildSession(
     if (count === 0) continue;
     const candidates = filterMoves({ pattern, level: plan.level, equipment, apartmentSafe });
     if (!candidates.length) continue;
-    main.push(...rankAndPick(candidates, count, profile, skip));
+    main.push(...rankAndPick(candidates, count, profile, skip, stable));
   }
   while (main.length > targetMoves) main.pop();
   if (main.length < 3) {
     const filler = filterMoves({ pattern: "mobility", level: plan.level, equipment, apartmentSafe });
     const used = new Set(main.map((m) => m.id));
-    main.push(...rankAndPick(filler.filter((m) => !used.has(m.id)), 3 - main.length, profile, skip));
+    main.push(...rankAndPick(filler.filter((m) => !used.has(m.id)), 3 - main.length, profile, skip, stable));
   }
 
   // ── cooldown ──────────────────────────────────────────

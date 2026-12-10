@@ -1,10 +1,14 @@
+import { assertBackupWorkspace, workspaceKey } from "./workspace";
 import { backupMirrorRows, replaceMirrorRows, validateMirrorRows, type MirrorRow } from "./progressMirror";
+import { initialState, readSavedState, validateSavedState } from "./savedState";
+import { validBodyRecord, validNutritionRecord } from "../wellness/records";
 import type { AppState } from "./types";
 
 export const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
 const FORMAT = "questfit-private-backup";
 const VERSION = 1;
-const APP_VERSION = "1.29";
+const APP_VERSION = "1.31";
+const PENDING_RESTORE = "questfit.backup.pendingRestore";
 const LAST_EXPORT_KEY = "questfit.backup.lastExport";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -13,7 +17,7 @@ const appKeys = [
   "appearance", "onboarded", "profile", "level", "xp", "hunterXpModel", "hunterXpRewards",
   "hunterPromotions", "streak", "quests", "stats", "skills", "progressionRewards",
   "checkin", "sittingHoursToday", "lastSessionDate", "lastMoves", "activeSession",
-  "lastSummary", "workoutHistory", "routines", "favoriteExerciseIds", "gymSchedule",
+  "lastSummary", "workoutHistory", "routines", "favoriteExerciseIds", "gymSchedule", "trainingPreferences",
   "workoutScheduleHistory", "journalNotes", "muscleTargets", "journalEntries",
   "adaptiveBoost", "recentCompletion", "dailyPlan", "adaptiveInput", "dayRecords",
 ] as const satisfies readonly (keyof AppState)[];
@@ -45,15 +49,56 @@ type Envelope = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-const validPreferences = (value: unknown) => isRecord(value) &&
-  ["mirrorOptIn", "guest"].every(key => value[key] === null || value[key] === "0" || value[key] === "1") &&
-  [null, "male", "female"].includes(value.demoGender as string | null);
+function checkPreferences(value: unknown) {
+  if (!isRecord(value)) throw new Error("Backup preferences are invalid.");
+  for (const key of ["mirrorOptIn", "guest"]) {
+    if (value[key] !== null && value[key] !== "0" && value[key] !== "1")
+      throw new Error(`Backup preferences.${key} is invalid.`);
+  }
+  if (![null, "male", "female"].includes(value.demoGender as string | null))
+    throw new Error("Backup preferences.demoGender is invalid.");
+}
+
+function checkWellness(section: "body" | "nutrition", value: unknown) {
+  const valid = section === "body" ? validBodyRecord : validNutritionRecord;
+  if (value === null || valid(value)) return;
+  const required = section === "body" ? "measures" : "entries";
+  if (isRecord(value)) {
+    // Reuse the live storage validator to locate the bad field without including
+    // measurement values, food names or journal text in an error message.
+    for (const [key, data] of Object.entries(value)) {
+      const test = (field: unknown) => valid({ [required]: [], [key]: field });
+      if (test(data)) continue;
+      const index = Array.isArray(data) ? data.findIndex(row => !test([row])) : -1;
+      throw new Error(`Backup ${section}.${key}${index < 0 ? "" : `[${index}]`} is invalid.`);
+    }
+  }
+  throw new Error(`Backup ${section}.${required} is missing or invalid.`);
+}
+
 const parseStored = (key: string): unknown => {
   const value = localStorage.getItem(key);
-  return value === null ? null : JSON.parse(value);
+  try { return value === null ? null : JSON.parse(value); }
+  catch { throw new Error(`Invalid saved JSON in ${key.startsWith("flutter.") ? "Gym Studio" : key.split(".")[1]}.`); }
 };
 const keyFor = (kind: "body" | "nutrition" | "studio", scope: string) =>
   kind === "studio" ? `flutter.questfit-${scope}.gymmane_v1` : `questfit.${kind}.v1.${scope}`;
+
+// Flutter SharedPreferences encodes the Studio JSON document as a string.
+// Older QuestFit saves also contain the document directly.
+function studioDocument(value: unknown): Record<string, unknown> {
+  let document: unknown = value;
+  if (typeof value === "string") {
+    try { document = JSON.parse(value); }
+    catch { throw new Error("Gym Studio contains invalid JSON inside its saved document."); }
+  }
+  if (document === null || typeof document !== "object" || Array.isArray(document))
+    throw new Error("Gym Studio has an invalid saved document.");
+  const studio = document as Record<string, unknown>;
+  if (studio.sessions !== undefined && !Array.isArray(studio.sessions))
+    throw new Error("Gym Studio has an invalid sessions list.");
+  return studio;
+}
 
 function safeAppState(value: unknown): Partial<AppState> {
   if (!isRecord(value)) throw new Error("The backup has no valid QuestFit progress.");
@@ -63,8 +108,8 @@ function safeAppState(value: unknown): Partial<AppState> {
       !isRecord(state.stats) || !Array.isArray(state.skills) || !Array.isArray(state.quests) ||
       !Array.isArray(state.workoutHistory) || !Array.isArray(state.routines) || !isRecord(state.gymSchedule))
     throw new Error("The backup has invalid player progress.");
-  const history = state.workoutHistory as Record<string, unknown>[];
-  const ids = history.map(row => row?.activityId).filter((id): id is string => typeof id === "string");
+  validateSavedState(state);
+  const ids = state.workoutHistory.map(row => row?.activityId).filter((id): id is string => typeof id === "string");
   if (new Set(ids).size !== ids.length) throw new Error("The backup repeats a workout activity ID.");
   for (const key of ["quests", "skills", "routines"] as const) {
     const rows = state[key] as { id?: unknown }[];
@@ -86,17 +131,28 @@ function safeAppState(value: unknown): Partial<AppState> {
         new Set(state.hunterPromotions.map((row: { id?: string }) => row.id)).size !== state.hunterPromotions.length)
       throw new Error("The backup has invalid or duplicate rank promotions.");
   }
+  if (state.trainingPreferences !== undefined && (!isRecord(state.trainingPreferences) ||
+      ![5, 10, 20, 30, 40].includes(state.trainingPreferences.durationMin as number) ||
+      !["balanced", "strength", "endurance", "mobility"].includes(String(state.trainingPreferences.focus)) ||
+      (state.trainingPreferences.updatedOn !== undefined &&
+        (typeof state.trainingPreferences.updatedOn !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(state.trainingPreferences.updatedOn)))))
+    throw new Error("The backup has invalid training preferences.");
   return state as Partial<AppState>;
 }
 
 function validateData(value: unknown): BackupData {
-  if (!isRecord(value) || typeof value.scope !== "string" || !/^(guest|[a-zA-Z0-9_-]{8,128})$/.test(value.scope) ||
-      typeof value.photosIncluded !== "boolean" || !validateMirrorRows(value.mirrorRows) ||
-      !validPreferences(value.preferences) ||
-      (value.body !== null && (!isRecord(value.body) || !Array.isArray(value.body.measures) || !Array.isArray(value.body.custom))) ||
-      (value.nutrition !== null && (!isRecord(value.nutrition) || !Array.isArray(value.nutrition.entries))) ||
-      (value.studio !== null && (!isRecord(value.studio) || (value.studio.sessions !== undefined && !Array.isArray(value.studio.sessions)))))
-    throw new Error("The backup contains invalid or unsupported data.");
+  if (!isRecord(value)) throw new Error("Invalid backup document.");
+  if (typeof value.scope !== "string" || !/^(guest|[a-zA-Z0-9_-]{8,128})$/.test(value.scope))
+    throw new Error("The backup profile scope is invalid.");
+  if (typeof value.photosIncluded !== "boolean") throw new Error("The backup photo setting is invalid.");
+  if (!validateMirrorRows(value.mirrorRows)) {
+    const index = Array.isArray(value.mirrorRows) ? value.mirrorRows.findIndex(row => !validateMirrorRows([row])) : -1;
+    throw new Error(index >= 0 ? `Progress Mirror entry ${index + 1} is invalid.` : "Progress Mirror has an invalid list or duplicate IDs.");
+  }
+  checkPreferences(value.preferences);
+  checkWellness("body", value.body);
+  checkWellness("nutrition", value.nutrition);
+  const studio = value.studio === null ? null : studioDocument(value.studio);
   const appState = safeAppState(value.appState);
   for (const [section, key] of [[value.body, "measures"], [value.nutrition, "entries"]] as const) {
     if (isRecord(section) && Array.isArray(section[key])) {
@@ -104,8 +160,8 @@ function validateData(value: unknown): BackupData {
       if (new Set(ids).size !== ids.length) throw new Error("The backup repeats body or nutrition record IDs.");
     }
   }
-  if (isRecord(value.studio) && Array.isArray(value.studio.sessions)) {
-    const fingerprints = value.studio.sessions.map(row => JSON.stringify(row));
+  if (studio && Array.isArray(studio.sessions)) {
+    const fingerprints = studio.sessions.map(row => JSON.stringify(row));
     if (new Set(fingerprints).size !== fingerprints.length) throw new Error("The backup repeats Gym Studio sessions.");
   }
   if (value.mirrorRows.some(row => row.kind === "photo") && !value.photosIncluded)
@@ -114,17 +170,20 @@ function validateData(value: unknown): BackupData {
 }
 
 export async function collectBackupData(scope: string, includePhotos: boolean): Promise<BackupData> {
+  assertBackupWorkspace(scope);
+  if (restorePending()) throw new Error("A restore is in progress. Try again after recovery.");
+  const rawState = localStorage.getItem(workspaceKey("leveluplife.v1"));
   return validateData({
     scope,
-    appState: parseStored("leveluplife.v1"),
+    appState: rawState === null ? initialState : readSavedState(rawState),
     body: parseStored(keyFor("body", scope)),
     nutrition: parseStored(keyFor("nutrition", scope)),
     studio: parseStored(keyFor("studio", scope)),
     mirrorRows: await backupMirrorRows(includePhotos),
     photosIncluded: includePhotos,
     preferences: {
-      mirrorOptIn: localStorage.getItem("leveluplife.mirror.optin"),
-      demoGender: localStorage.getItem("leveluplife.demoGender"),
+      mirrorOptIn: localStorage.getItem(workspaceKey("leveluplife.mirror.optin")),
+      demoGender: localStorage.getItem(workspaceKey("leveluplife.demoGender")),
       guest: scope === "guest" ? localStorage.getItem("leveluplife.guest") : null,
     },
   });
@@ -217,6 +276,7 @@ export async function inspectBackup(file: File, password: string): Promise<{ dat
 }
 
 export function backupSummary(data: BackupData) {
+  const sessions = data.studio === null ? undefined : studioDocument(data.studio).sessions;
   return {
     workouts: data.appState.workoutHistory?.length ?? 0,
     routines: data.appState.routines?.length ?? 0,
@@ -226,7 +286,7 @@ export function backupSummary(data: BackupData) {
     nutritionEntries: isRecord(data.nutrition) && Array.isArray(data.nutrition.entries) ? data.nutrition.entries.length : 0,
     mirrorEntries: data.mirrorRows.length,
     photos: data.mirrorRows.filter(row => row.kind === "photo").length,
-    studioSessions: isRecord(data.studio) && Array.isArray(data.studio.sessions) ? data.studio.sessions.length : 0,
+    studioSessions: Array.isArray(sessions) ? sessions.length : 0,
   };
 }
 
@@ -238,74 +298,150 @@ function snapshotDatabase(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error);
   });
 }
-async function saveRecoverySnapshot(data: BackupData | null) {
+async function saveRecoverySnapshot(data: BackupData, id: string, original: (string | null)[]) {
   const db = await snapshotDatabase();
   try {
     await new Promise<void>((resolve, reject) => {
       const transaction = db.transaction("snapshots", "readwrite");
-      transaction.objectStore("snapshots").put({ createdAt: new Date().toISOString(), data }, "latest");
+      transaction.objectStore("snapshots").put({ id, createdAt: new Date().toISOString(), data, original }, data.scope);
       transaction.oncomplete = () => resolve();
       transaction.onabort = () => reject(transaction.error ?? new Error("Could not save recovery snapshot."));
     });
   } finally { db.close(); }
 }
 
-export async function loadRecoverySnapshot(scope: string) {
+async function readSnapshot(scope: string) {
   const db = await snapshotDatabase();
   try {
-    const saved = await new Promise<unknown>((resolve, reject) => {
+    return await new Promise<unknown>((resolve, reject) => {
       const transaction = db.transaction("snapshots", "readonly");
-      const request = transaction.objectStore("snapshots").get("latest");
-      request.onsuccess = () => resolve(request.result);
+      const snapshots = transaction.objectStore("snapshots");
+      const request = snapshots.get(scope);
+      request.onsuccess = () => {
+        if (request.result !== undefined) return resolve(request.result);
+        const legacy = snapshots.get("latest");
+        legacy.onsuccess = () => resolve(legacy.result);
+        legacy.onerror = () => reject(legacy.error);
+      };
       request.onerror = () => reject(request.error);
     });
-    if (!isRecord(saved) || typeof saved.createdAt !== "string") return null;
-    if (saved.data === null) return null;
-    const data = validateData(saved.data);
-    return data.scope === scope ? { data, summary: backupSummary(data), createdAt: saved.createdAt, encrypted: false } : null;
   } finally { db.close(); }
+}
+
+export async function loadRecoverySnapshot(scope: string) {
+  assertBackupWorkspace(scope);
+  const saved = await readSnapshot(scope);
+  if (!isRecord(saved) || typeof saved.createdAt !== "string" || !saved.data) return null;
+  const data = validateData(saved.data);
+  return data.scope === scope ? { data, summary: backupSummary(data), createdAt: saved.createdAt, encrypted: false } : null;
+}
+
+function storageKeys(scope: string) {
+  return [workspaceKey("leveluplife.v1"), keyFor("body", scope), keyFor("nutrition", scope), keyFor("studio", scope),
+    workspaceKey("leveluplife.mirror.optin"), workspaceKey("leveluplife.demoGender")];
+}
+
+export function restorePending() {
+  return localStorage.getItem(workspaceKey(PENDING_RESTORE)) !== null;
+}
+
+function restoreOriginal(keys: string[], original: (string | null)[]) {
+  // Shrink entries first so rolling back a quota failure doesn't need extra space.
+  const changes = keys.map((key, i) => ({ key, original: original[i], current: localStorage.getItem(key) }))
+    .filter(entry => entry.current !== entry.original)
+    .sort((a, b) => ((a.original?.length ?? 0) - (a.current?.length ?? 0)) -
+      ((b.original?.length ?? 0) - (b.current?.length ?? 0)));
+  for (const entry of changes) {
+    if (entry.original === null) localStorage.removeItem(entry.key);
+    else localStorage.setItem(entry.key, entry.original);
+  }
+}
+
+// A second tab or a double tap must not overwrite the only pre-restore snapshot.
+let localRestore = Promise.resolve();
+function withRestoreLock(work: () => Promise<void>) {
+  if (globalThis.navigator?.locks) return navigator.locks.request(PENDING_RESTORE, work);
+  const result = localRestore.then(work);
+  localRestore = result.catch(() => {});
+  return result;
+}
+
+export async function recoverInterruptedRestore() {
+  if (!restorePending()) return;
+  await withRestoreLock(async () => {
+    const marker = localStorage.getItem(workspaceKey(PENDING_RESTORE));
+    if (marker === null) return;
+    const pending: unknown = JSON.parse(marker);
+    if (!isRecord(pending) || typeof pending.scope !== "string" || typeof pending.id !== "string")
+      throw new Error("Unreadable restore marker.");
+    const saved = await readSnapshot(pending.scope);
+    if (!isRecord(saved) || saved.id !== pending.id) throw new Error("Missing restore snapshot.");
+    const before = validateData(saved.data);
+    const keys = storageKeys(before.scope);
+    // v1.29–1.30 restores also wrote the guest-mode flag. Only their old
+    // interrupted transactions need to roll that field back.
+    if (Array.isArray(saved.original) && saved.original.length === keys.length + 1) keys.push("leveluplife.guest");
+    if (before.scope !== pending.scope || !Array.isArray(saved.original) || saved.original.length !== keys.length ||
+        !saved.original.every(value => value === null || typeof value === "string"))
+      throw new Error("Invalid restore snapshot.");
+    restoreOriginal(keys, saved.original);
+    const keepPhotos = pending.photosIncluded === false;
+    await replaceMirrorRows(keepPhotos ? before.mirrorRows.filter(row => row.kind !== "photo") : before.mirrorRows, keepPhotos);
+    localStorage.removeItem(workspaceKey(PENDING_RESTORE));
+  });
 }
 
 function writeStorage(data: BackupData) {
   const values: [string, unknown][] = [
-    ["leveluplife.v1", data.appState],
+    [workspaceKey("leveluplife.v1"), data.appState],
     [keyFor("body", data.scope), data.body],
     [keyFor("nutrition", data.scope), data.nutrition],
     [keyFor("studio", data.scope), data.studio],
   ];
   for (const [key, value] of values) value === null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value));
   for (const [key, value] of [
-    ["leveluplife.mirror.optin", data.preferences.mirrorOptIn],
-    ["leveluplife.demoGender", data.preferences.demoGender],
-    ["leveluplife.guest", data.preferences.guest],
+    [workspaceKey("leveluplife.mirror.optin"), data.preferences.mirrorOptIn],
+    [workspaceKey("leveluplife.demoGender"), data.preferences.demoGender],
   ] as const) value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value);
 }
 
 export async function restoreBackup(data: BackupData, currentScope: string): Promise<void> {
   if (data.scope !== currentScope) throw new Error("Restore with the same QuestFit account or guest profile used to create this backup.");
   data = validateData(data);
-  const keys = ["leveluplife.v1", keyFor("body", currentScope), keyFor("nutrition", currentScope),
-    keyFor("studio", currentScope), "leveluplife.mirror.optin", "leveluplife.demoGender", "leveluplife.guest"];
-  const original = keys.map(key => [key, localStorage.getItem(key)] as const);
-  const before = original[0][1] === null ? null : await collectBackupData(currentScope, true);
-  const mirrorBefore = before?.mirrorRows ?? await backupMirrorRows(true);
-  await saveRecoverySnapshot(before);
-  try {
-    writeStorage(data);
-    await replaceMirrorRows(data.mirrorRows, !data.photosIncluded);
-  } catch (error) {
+  await withRestoreLock(async () => {
+    if (restorePending()) throw new Error("Reopen QuestFit to finish recovering the previous restore.");
+    const keys = storageKeys(currentScope);
+    const original = keys.map(key => localStorage.getItem(key));
+    const before = await collectBackupData(currentScope, true);
+    const id = crypto.randomUUID();
+    await saveRecoverySnapshot(before, id, original);
+    assertBackupWorkspace(currentScope);
+    if (keys.some((key, i) => localStorage.getItem(key) !== original[i]))
+      throw new Error("Device data changed during preview. Retry the restore.");
+    // Persist intent before touching either store. A killed WebView cannot run catch/finally.
+    localStorage.setItem(workspaceKey(PENDING_RESTORE), JSON.stringify({ scope: currentScope, id, photosIncluded: data.photosIncluded }));
+    let mirrorCommitted = false;
     try {
-      for (const [key, value] of original) value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value);
-      await replaceMirrorRows(mirrorBefore);
+      writeStorage(data);
+      await replaceMirrorRows(data.mirrorRows, !data.photosIncluded);
+      mirrorCommitted = true;
+      localStorage.removeItem(workspaceKey(PENDING_RESTORE));
+    } catch (error) {
+      try {
+        restoreOriginal(keys, original);
+        if (mirrorCommitted) await replaceMirrorRows(before.mirrorRows);
+        localStorage.removeItem(workspaceKey(PENDING_RESTORE));
+      } catch {
+        throw new Error("Restore interrupted. Reopen QuestFit to recover the saved data.");
+      }
+      throw error;
     }
-    catch { throw new Error("Restore failed. Your recovery snapshot is saved on this device; do not clear app storage."); }
-    throw error;
-  }
+  });
 }
 
 export function hasValidSavedProfile(): boolean {
   try {
-    const raw = localStorage.getItem("leveluplife.v1");
+    const raw = localStorage.getItem(workspaceKey("leveluplife.v1"));
     if (!raw) return false;
     const state = safeAppState(JSON.parse(raw));
     return state.onboarded === true && isRecord(state.profile) && typeof state.profile.displayName === "string";
@@ -313,8 +449,8 @@ export function hasValidSavedProfile(): boolean {
 }
 
 export function lastExportDate(): string | null {
-  try { return localStorage.getItem(LAST_EXPORT_KEY); } catch { return null; }
+  try { return localStorage.getItem(workspaceKey(LAST_EXPORT_KEY)); } catch { return null; }
 }
 export function recordExportDate() {
-  localStorage.setItem(LAST_EXPORT_KEY, new Date().toISOString());
+  localStorage.setItem(workspaceKey(LAST_EXPORT_KEY), new Date().toISOString());
 }

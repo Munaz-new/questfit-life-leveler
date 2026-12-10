@@ -102,7 +102,7 @@ export interface Stats {
 export interface Checkin {
   date: string;
   energy: "low" | "med" | "high";
-  timeMin: 5 | 10 | 20 | 40;
+  timeMin: 5 | 10 | 20 | 30 | 40;
   sore: boolean;
   stress: "low" | "med" | "high";
 }
@@ -173,6 +173,12 @@ export interface GymSchedule {
   rotation: string[];
 }
 
+export interface TrainingPreferences {
+  durationMin: 5 | 10 | 20 | 30 | 40;
+  focus: "balanced" | "strength" | "endurance" | "mobility";
+  updatedOn?: string;
+}
+
 export interface AppState {
   appearance?: "default" | "gruvbox" | "light" | "apple-light";
   onboarded: boolean;
@@ -205,6 +211,7 @@ export interface AppState {
   routines: WorkoutRoutine[];
   favoriteExerciseIds: string[];
   gymSchedule: GymSchedule;
+  trainingPreferences?: TrainingPreferences;
   workoutScheduleHistory?: import("./workoutActivity").WorkoutSchedulePeriod[];
   journalNotes: Record<string, string>;
   muscleTargets?: Record<string, number>;

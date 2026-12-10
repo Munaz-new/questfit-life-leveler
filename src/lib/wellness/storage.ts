@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { restorePending } from "../leveluplife/backup";
 import type { Food, Values } from "./catalog";
 
 export type Entry = {
@@ -44,35 +45,30 @@ export const todayKey = (date = new Date()) =>
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 
-export function useDeviceRecord<T extends object>(key: string, defaults: T) {
+export function useDeviceRecord<T extends object>(key: string, defaults: T, validate: (record: unknown) => boolean) {
   const read = useCallback((): T => {
     const raw = localStorage.getItem(key);
-    return raw ? { ...defaults, ...JSON.parse(raw) } : defaults;
-  }, [key, defaults]);
-  const [state, setState] = useState<T>(() => {
-    try {
-      return read();
-    } catch {
-      return defaults;
-    }
-  });
+    if (raw === null) return defaults;
+    const parsed = JSON.parse(raw);
+    if (!validate(parsed)) throw new Error("Unreadable saved entries.");
+    return { ...defaults, ...parsed };
+  }, [key, defaults, validate]);
+  const load = useCallback(() => {
+    try { return read(); } catch { return null; }
+  }, [read]);
+  const [state, setState] = useState<T | null>(load);
+  const refresh = useCallback(() => setState(load()), [load]);
   useEffect(() => {
-    function refresh() {
-      try {
-        setState(read());
-      } catch {
-        toast.error("Unable to read this device’s saved entries.");
-      }
-    }
     refresh();
     const onStorage = (e: StorageEvent) => {
       if (e.key === key || e.key === null) refresh();
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, [key, read]);
+  }, [key, refresh]);
   function update(fn: (previous: T) => T) {
     try {
+      if (restorePending()) throw new Error("Restore in progress");
       const next = fn(read());
       localStorage.setItem(key, JSON.stringify(next));
       setState(next);
@@ -82,5 +78,5 @@ export function useDeviceRecord<T extends object>(key: string, defaults: T) {
       return false;
     }
   }
-  return [state, update] as const;
+  return [state, update, refresh] as const;
 }

@@ -150,7 +150,7 @@ export function restoreProgressionClaims(state: AppState): AppState {
   return { ...state, progressionRewards: rewards };
 }
 
-export type ProgressionExercise = Pick<Exercise, "category" | "pattern" | "area">;
+export type ProgressionExercise = Pick<Exercise, "category" | "pattern" | "area"> & Partial<Pick<Exercise, "id">>;
 
 export interface ProgressionWorkout {
   id: string;

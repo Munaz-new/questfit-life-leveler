@@ -9,7 +9,7 @@ const output = process.env.SCREENSHOT_DIR;
   try {
     const page = await browser.newPage({colorScheme:"dark",viewport:{width:390,height:844},reducedMotion:"reduce"});
     await page.goto(base+"/auth");
-    await page.getByText("Continue as guest").click();
+    await page.getByRole("button",{name:"Continue as guest",exact:true}).click();
     for(let step=0;step<7;step++) await page.getByRole("button",{name:"Continue",exact:true}).click();
     await page.getByText("Generate my system").click();
     await page.waitForURL("**/home");
@@ -17,7 +17,7 @@ const output = process.env.SCREENSHOT_DIR;
     await page.goto(base+"/profile");
     await page.getByRole("button",{name:/Zen Mode/}).click();
     await page.locator('.quest-shell[data-mode="zen"]').waitFor();
-    for(const appearance of ["light","gruvbox","default"]){
+    for(const appearance of ["light","apple-light","gruvbox","default"]){
       await page.goto(base+"/profile");
       await page.getByLabel("Color theme").selectOption(appearance);
       if(appearance==="default"){
@@ -30,7 +30,7 @@ const output = process.env.SCREENSHOT_DIR;
         await page.goto(base+"/"+route);
         await page.locator(".quest-shell").waitFor();
         await page.waitForFunction(a=>document.documentElement.dataset.appearance===a,appearance==="default"?"dark":appearance);
-        assert.equal(await page.locator("html").evaluate(el=>getComputedStyle(el).colorScheme),appearance==="light"?"light":"dark");
+        assert.equal(await page.locator("html").evaluate(el=>getComputedStyle(el).colorScheme),(appearance==="light" || appearance==="apple-light")?"light":"dark");
         if(route==="exercises"){
           const input=page.getByRole("textbox",{name:"Search exercises"});
           await input.fill("curl");

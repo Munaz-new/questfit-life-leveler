@@ -1,3 +1,4 @@
+import { workspaceKey } from "@/lib/leveluplife/workspace";
 import { useEffect } from "react";
 import { useApp } from "@/lib/leveluplife/store";
 import { isGuestMode } from "@/lib/leveluplife/guest";
@@ -24,10 +25,10 @@ export function AutomaticBackup() {
         lastAttempt = Date.now();
         const { blob } = await createBackup(scope, false, "");
         await updateBackupDestination(blob, scope);
-        localStorage.removeItem("questfit.backup.autoError");
+        localStorage.removeItem(workspaceKey("questfit.backup.autoError"));
       } catch (error) {
         lastAttempt = Date.now();
-        try { localStorage.setItem("questfit.backup.autoError", error instanceof Error ? error.message : "Automatic backup failed."); } catch { }
+        try { localStorage.setItem(workspaceKey("questfit.backup.autoError"), error instanceof Error ? error.message : "Automatic backup failed."); } catch { }
       } finally { running = false; window.dispatchEvent(new Event("questfit:backup-updated")); }
     }
     void run();

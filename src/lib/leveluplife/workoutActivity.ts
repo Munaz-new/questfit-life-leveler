@@ -8,6 +8,15 @@ export interface WorkoutSchedulePeriod {
 
 type ActivityState = Pick<AppState, "workoutHistory" | "gymSchedule" | "workoutScheduleHistory">;
 
+export function recordedDateLabel(value: string, pattern: string): string {
+  const date = typeof value === "string" ? parseISO(value) : new Date(NaN);
+  return Number.isFinite(date.getTime()) ? format(date, pattern) : "Date unavailable";
+}
+
+export function validWorkoutDay(value: string): boolean {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(parseISO(value).getTime());
+}
+
 export function workoutDateKey(date = new Date()): string {
   return format(date, "yyyy-MM-dd");
 }
@@ -38,7 +47,7 @@ export function getWorkoutActivity(state: ActivityState, today: string) {
 
   // Keep the existing 70% completion rule and award at most one streak day per date.
   const completed = new Set(state.workoutHistory
-    .filter((session) => !session.partial && session.completedMoves > 0 && session.date <= today)
+    .filter((session) => !session.partial && session.completedMoves > 0 && session.date <= today && validWorkoutDay(session.date))
     .map((session) => session.date));
   const dates = [...completed].sort();
   const lastSessionDate = dates.at(-1) ?? null;
