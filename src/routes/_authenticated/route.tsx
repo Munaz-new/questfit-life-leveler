@@ -48,5 +48,21 @@ function AppAccess() {
   if (error) return <p role="alert">Could not open this profile. Reopen QuestFit after checking device storage.</p>;
   if (!hydrated) return null;
   if (!scope) return <Navigate to="/auth" replace />;
-  return ready === scope ? <><Outlet /><HunterPromotionCelebration /><AutomaticBackup /></> : null;
+  return ready === scope ? <><Outlet /><HunterPromotionCelebration /><AutomaticBackup /><GateSchedule /></> : null;
+}
+
+
+function GateSchedule() {
+  const { state, refreshGate } = useApp();
+  useEffect(() => {
+    if (!state.onboarded) return;
+    refreshGate();
+    const interval = window.setInterval(refreshGate, 30_000);
+    window.addEventListener("focus", refreshGate);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", refreshGate);
+    };
+  }, [state.onboarded, refreshGate]);
+  return null;
 }

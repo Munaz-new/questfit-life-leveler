@@ -1,10 +1,24 @@
+import { assignedGateWeek, gateObjectives, gateRewardDefinitions, gateWeekAt, type GateCategory, type HunterGate } from "./hunterGate";
+import { validWorkoutDay } from "./workoutActivity";
 import { appendHunterPromotions, legacyXpCurve, xpCurve } from "./hunterRanks";
 import type { AppState, SummaryState } from "./types";
 
-export type HunterXpReward = NonNullable<AppState["hunterXpRewards"]>[string];
+type XpEntry = { id: string; date: string; label: string; amount: number };
+export type SpecialQuestXp = XpEntry & {
+  source: "special-quest";
+  category: GateCategory;
+  activityIds: string[];
+  earnedAt: string;
+  levelBefore: number;
+  levelAfter: number;
+  /** Only rewards actually granted under Stage C carry this marker. */
+  inventoryVersion?: 1;
+};
+export type HunterXpReward = SpecialQuestXp | (XpEntry & { source: "workout" | "studio" | "mission" | "quest" });
+export const SPECIAL_XP_WEEKLY_LIMIT = 1000;
 type WorkoutXpState = Pick<AppState, "workoutHistory" | "hunterXpRewards">;
 
-const WORKOUT_XP_LIMIT = 160;
+export const WORKOUT_XP_LIMIT = 160;
 export const UNCERTAIN_WORKOUT_XP = "An earlier workout has no reliable XP amount for this day. New workouts still count in your history. Workout XP is on hold for this day to protect the 160 XP limit.";
 
 export function isXpAmount(value: unknown): value is number {
@@ -14,9 +28,29 @@ export function isXpAmount(value: unknown): value is number {
 export function validHunterXpReward(value: unknown, id: string): value is HunterXpReward {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const reward = value as Partial<HunterXpReward>;
-  return typeof id === "string" && id.length > 0 && reward.id === id && isXpAmount(reward.amount) &&
-    typeof reward.date === "string" && typeof reward.label === "string" &&
+  if (typeof id !== "string" || !id || reward.id !== id || !isXpAmount(reward.amount) ||
+      typeof reward.date !== "string" || typeof reward.label !== "string") return false;
+  if (reward.source !== "special-quest") return !id.startsWith("gate-reward:") &&
     (reward.source === "workout" || reward.source === "studio" || reward.source === "mission" || reward.source === "quest");
+  const category = reward.category;
+  return (reward.inventoryVersion === undefined || reward.inventoryVersion === 1) && assignedGateWeek(id) !== undefined && (category === "s" || category === "legendary") &&
+    reward.amount === gateRewardDefinitions[category].hunterXp && validWorkoutDay(reward.date) &&
+    typeof reward.earnedAt === "string" && Number.isFinite(Date.parse(reward.earnedAt)) &&
+    isXpAmount(reward.levelBefore) && reward.levelBefore >= 1 && isXpAmount(reward.levelAfter) && reward.levelAfter >= reward.levelBefore &&
+    Array.isArray(reward.activityIds) && reward.activityIds.length === gateObjectives({ category }).length &&
+    reward.activityIds.every(activityId => typeof activityId === "string" && activityId.length > 0) &&
+    new Set(reward.activityIds).size === reward.activityIds.length;
+}
+
+export function specialQuestXpEntries(rewards: AppState["hunterXpRewards"]): SpecialQuestXp[] {
+  return Object.values(rewards ?? {}).filter((reward): reward is SpecialQuestXp => reward.source === "special-quest");
+}
+
+export function weeklySpecialXp(rewards: AppState["hunterXpRewards"], gate: HunterGate | undefined, now: number) {
+  if (!gate || !now) return 0;
+  const week = gateWeekAt(now, gate.timeZone);
+  return specialQuestXpEntries(rewards).filter(reward => assignedGateWeek(reward.id) === week)
+    .reduce((total, reward) => total + reward.amount, 0);
 }
 
 export function restoreHunterXpModel(saved: Partial<AppState>): NonNullable<AppState["hunterXpModel"]> {
@@ -75,12 +109,12 @@ export function reconcileWorkoutXp<T extends Partial<WorkoutXpState & Pick<AppSt
 }
 
 export function workoutXpAllowance(state: WorkoutXpState, date: string) {
-  let remaining = WORKOUT_XP_LIMIT;
+  let earned = 0;
   let uncertain = false;
   const rewards = state.hunterXpRewards ?? {};
   for (const reward of Object.values(rewards)) {
     if (reward.date !== date || (reward.source !== "workout" && reward.source !== "studio")) continue;
-    if (isXpAmount(reward.amount)) remaining = Math.max(0, remaining - reward.amount);
+    if (isXpAmount(reward.amount)) earned = Math.min(Number.MAX_SAFE_INTEGER, earned + reward.amount);
     else uncertain = true;
   }
   for (const workout of state.workoutHistory) {
@@ -88,12 +122,12 @@ export function workoutXpAllowance(state: WorkoutXpState, date: string) {
     const ledgerAmount = matchingWorkoutAward(workout, rewards);
     if (isXpAmount(workout.xpEarned)) {
       // Count a matching award once. If amounts disagree, reserve the higher one.
-      remaining = Math.max(0, remaining - Math.max(0, workout.xpEarned - (ledgerAmount ?? 0)));
+      earned = Math.min(Number.MAX_SAFE_INTEGER, earned + Math.max(0, workout.xpEarned - (ledgerAmount ?? 0)));
     } else if (ledgerAmount === undefined) {
       uncertain = true;
     }
   }
-  return { remaining: uncertain ? 0 : remaining, uncertain };
+  return { earned, remaining: uncertain ? 0 : Math.max(0, WORKOUT_XP_LIMIT - earned), uncertain };
 }
 
 export function workoutXpRemaining(state: WorkoutXpState, date: string): number {
@@ -110,6 +144,13 @@ export function awardHunterXp(state: AppState, reward: HunterXpReward, earnedAt:
   if (reward.source === "workout" && state.workoutHistory.some(row => row.activityId === reward.id)) return state;
   if ((reward.source === "workout" || reward.source === "studio") &&
       reward.amount > workoutXpRemaining(state, reward.date)) return state;
+  if (reward.source === "special-quest") {
+    const existing = specialQuestXpEntries(state.hunterXpRewards);
+    const week = assignedGateWeek(reward.id);
+    const thisWeek = existing.filter(entry => assignedGateWeek(entry.id) === week);
+    if (thisWeek.length >= 2 || thisWeek.reduce((total, entry) => total + entry.amount, reward.amount) > SPECIAL_XP_WEEKLY_LIMIT ||
+        existing.some(entry => entry.activityIds.some(id => reward.activityIds.includes(id)))) return state;
+  }
   const gained = advancePlayerXp(state, reward.amount);
   if (!gained) return state;
   const next = { ...state, level: gained.level, xp: gained.xp, hunterXpModel: gained.hunterXpModel, hunterXpRewards: {

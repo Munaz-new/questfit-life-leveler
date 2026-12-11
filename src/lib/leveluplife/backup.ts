@@ -1,3 +1,5 @@
+import { hunterTitleProgress } from "./hunterTitles";
+import { coinBalance, ownedItems } from "./hunterInventory";
 import { reconcileWorkoutXp } from "./hunterXp";
 import { assertBackupWorkspace, workspaceKey } from "./workspace";
 import { backupMirrorRows, replaceMirrorRows, validateMirrorRows, type MirrorRow } from "./progressMirror";
@@ -16,7 +18,7 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 
 const appKeys = [
   "appearance", "onboarded", "profile", "level", "xp", "hunterXpModel", "hunterXpRewards",
-  "hunterPromotions", "streak", "quests", "stats", "skills", "progressionRewards",
+  "hunterPromotions", "hunterGate", "hunterSession", "hunterBoss", "bossSession", "hunterInstructor", "voiceCoach", "hunterInventory", "hunterTitles", "streak", "quests", "stats", "skills", "progressionRewards",
   "checkin", "sittingHoursToday", "lastSessionDate", "lastMoves", "activeSession",
   "lastSummary", "workoutHistory", "routines", "favoriteExerciseIds", "gymSchedule", "trainingPreferences",
   "workoutScheduleHistory", "journalNotes", "muscleTargets", "journalEntries",
@@ -276,6 +278,10 @@ export function backupSummary(data: BackupData) {
     routines: data.appState.routines?.length ?? 0,
     xpAwards: Object.keys(data.appState.hunterXpRewards ?? {}).length,
     promotions: data.appState.hunterPromotions?.length ?? 0,
+    hunterCoins: coinBalance(data.appState.hunterInventory),
+    hunterChests: Object.keys(data.appState.hunterInventory?.chests ?? {}).length,
+    hunterCosmetics: ownedItems(data.appState.hunterInventory).size,
+    hunterTitles: hunterTitleProgress(data.appState).filter(title => title.unlockedAt !== undefined).length,
     bodyEntries: isRecord(data.body) && Array.isArray(data.body.measures) ? data.body.measures.length : 0,
     nutritionEntries: isRecord(data.nutrition) && Array.isArray(data.nutrition.entries) ? data.nutrition.entries.length : 0,
     mirrorEntries: data.mirrorRows.length,

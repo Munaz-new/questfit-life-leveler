@@ -1,0 +1,42 @@
+{
+  "exerciseId": "gym-outdoor-run",
+  "source": "free-exercise-db",
+  "license": "Unlicense",
+  "notes": "Trail_Running_Walking (yuhonas/free-exercise-db)",
+  "updatedAt": "2026-12-10T16:11:50.489Z",
+  "assets": {
+    "thumbnail": {
+      "url": "gym_outdoor_run/thumbnail.webp",
+      "format": "webp",
+      "source": "free-exercise-db",
+      "license": "Unlicense",
+      "version": "1",
+      "updatedAt": "2026-12-10T16:11:50.489Z",
+      "bytes": 11866
+    },
+    "shared": [
+      {
+        "url": "gym_outdoor_run/step-0.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 62214,
+        "step": "start",
+        "stepLabel": "Start Position"
+      },
+      {
+        "url": "gym_outdoor_run/step-1.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 78694,
+        "step": "end",
+        "stepLabel": "End Position"
+      }
+    ]
+  }
+}

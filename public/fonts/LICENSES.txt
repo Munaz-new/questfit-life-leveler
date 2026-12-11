@@ -1,0 +1,9 @@
+QuestFit Offline Typography Licenses (SIL Open Font License 1.1)
+
+QuestFit bundles local latin-subset .woff2 font packages via Fontsource so typography renders consistently offline without remote Google Fonts requests:
+
+- @fontsource/inter (Inter 400, 500, 600, 700) — SIL Open Font License 1.1 (OFL-1.1)
+- @fontsource/space-grotesk (Space Grotesk 500, 600, 700) — SIL Open Font License 1.1 (OFL-1.1)
+- @fontsource/cormorant-garamond (Cormorant Garamond 500, 600, 700) — SIL Open Font License 1.1 (OFL-1.1)
+
+Full license texts ship inside node_modules/@fontsource/*/LICENSE under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).

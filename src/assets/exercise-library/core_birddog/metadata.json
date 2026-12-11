@@ -1,0 +1,31 @@
+{
+  "exerciseId": "core-birddog",
+  "source": "wikimedia-commons",
+  "license": "CC BY 2.0",
+  "notes": "File:Bird_dog_exercise.jpg on Wikimedia Commons (CC BY 2.0)",
+  "updatedAt": "2026-12-10T16:11:50.489Z",
+  "assets": {
+    "thumbnail": {
+      "url": "core_birddog/thumbnail.webp",
+      "format": "webp",
+      "source": "wikimedia-commons",
+      "license": "CC BY 2.0",
+      "version": "1",
+      "updatedAt": "2026-12-10T16:11:50.489Z",
+      "bytes": 13804
+    },
+    "shared": [
+      {
+        "url": "core_birddog/step-0.webp",
+        "format": "webp",
+        "source": "wikimedia-commons",
+        "license": "CC BY 2.0",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 58532,
+        "step": "demo",
+        "stepLabel": "Demonstration"
+      }
+    ]
+  }
+}

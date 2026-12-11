@@ -57,6 +57,18 @@ export const HOME_EXERCISES: Exercise[] = [
     estDurationSec: 150, metValue: 7, defaultReps: "3 × 5/leg", defaultRest: 75,
     cue: "Hold a strap for balance. Sit slow.",
   },
+  {
+    id: "lunge-bw", name: "Reverse Lunge", pattern: "squat", category: "strength_squat",
+    difficulty: "beginner", equipment: "none", apartmentSafe: true,
+    primaryMuscles: ["quads", "glutes"], secondaryMuscles: ["hamstrings", "core", "calves"],
+    benefits: ["Builds single-leg strength and balance", "Joint-friendly stepping lunge", "Requires no equipment"],
+    instructions: ["Stand tall with feet hip-width apart.", "Step one foot straight back and lower your back knee toward the floor.", "Keep your front shin upright and chest tall.", "Push through the front heel to return and switch legs."],
+    mistakes: ["Front knee caving inward", "Stepping onto a tightrope instead of hip-width tracks"],
+    safety: ["Hold a wall or chair lightly for balance if needed."],
+    recommendedFor: ["office", "student", "developer", "creator", "freelancer"], recommendedGoals: ["muscle_gain", "weight_loss", "consistency"],
+    estDurationSec: 90, metValue: 5, defaultReps: "2 × 8/leg", defaultRest: 45,
+    cue: "Step back on hip-width tracks. Drive through front heel.", scienceNote: "Unilateral lower-body control with low knee shear.",
+  },
 
   /* ───────────────── PUSH ───────────────── */
   {

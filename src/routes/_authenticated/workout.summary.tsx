@@ -1,3 +1,6 @@
+import { QuestCleared } from "@/components/leveluplife/QuestCleared";
+import { clearedGateForWorkout, gateCompletionPromotions } from "@/lib/leveluplife/hunterGateRewards";
+import { gateObjectives } from "@/lib/leveluplife/hunterGate";
 import { UNCERTAIN_WORKOUT_XP, workoutXpAllowance } from "@/lib/leveluplife/hunterXp";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -7,6 +10,10 @@ import { modeFor } from "@/lib/leveluplife/modes";
 import { missionCopyFor } from "@/lib/leveluplife/missionCopy";
 import { Button } from "@/components/ui/button";
 import { Home, Flame, Zap, Trophy, Activity } from "lucide-react";
+import {
+  consumeWorkoutCompleteForSpeech,
+  useVoiceCoachSession,
+} from "@/components/leveluplife/hunter/VoiceCoachControls";
 
 export const Route = createFileRoute("/_authenticated/workout/summary")({
   head: () => ({ meta: [{ title: "Mission Complete — LevelUp Life" }] }),
@@ -15,17 +22,41 @@ export const Route = createFileRoute("/_authenticated/workout/summary")({
 
 function Summary() {
   const navigate = useNavigate();
-  const { state, progressPct, xpForNextLevel } = useApp();
+  const { state, progressPct, xpForNextLevel, gateSaved, acknowledgeHunterPromotion } = useApp();
   const mode = modeFor(state.profile);
   const copy = missionCopyFor(mode.id);
   const s = state.lastSummary;
+  const voiceController = useVoiceCoachSession(
+    state.voiceCoach,
+    mode.id,
+    `summary:${s?.activityId ?? "none"}`,
+  );
 
   useEffect(() => {
     if (!s) navigate({ to: "/workout" });
   }, [s, navigate]);
+
+  useEffect(() => {
+    if (s && state.voiceCoach?.enabled && consumeWorkoutCompleteForSpeech(s.activityId)) {
+      voiceController.announceWorkoutComplete();
+    }
+  }, [s, state.voiceCoach?.enabled, voiceController]);
+
   if (!s) return null;
+  const award = clearedGateForWorkout(state, s.activityId);
+  if (award) return (
+    <MobileFrame>
+      {gateSaved ? <QuestCleared award={award} state={state} workoutXp={s.xpEarned} xpForNextLevel={xpForNextLevel} onReturn={() => {
+        for (const promotion of gateCompletionPromotions(state, award)) acknowledgeHunterPromotion(promotion.id);
+        void navigate({ to: "/home" });
+      }} /> : <p className="text-sm text-muted-foreground" role="status">Saving your quest clear…</p>}
+    </MobileFrame>
+  );
   const showXpNotice = s.xpEarned === 0 && workoutXpAllowance(state, s.date).uncertain;
   const patterns = Object.entries(s.patternHits ?? {});
+  const gate = state.hunterGate?.weeks.flatMap(week => week.offers).find(offer =>
+    offer.stages.some(stage => stage.activityId === s.activityId));
+  const completedStage = gate?.stages.findIndex(stage => stage.activityId === s.activityId) ?? -1;
 
   return (
     <MobileFrame>
@@ -41,6 +72,9 @@ function Summary() {
           <p className="mt-1 text-sm text-muted-foreground">{s.protocolName}</p>
         </header>
 
+        {gate && <p className="mb-4 rounded-xl bg-secondary p-3 text-center text-sm text-secondary-foreground">
+          <strong>{gateObjectives(gate)[completedStage].name} complete</strong>{completedStage === gateObjectives(gate).length - 1 && <> · Quest cleared</>}
+        </p>}
         <GlassCard glow className="mb-4">
           <p className="text-center text-[10px] uppercase tracking-[0.22em] text-muted-foreground">
             {mode.lexicon.xp} earned
@@ -112,7 +146,16 @@ function Summary() {
           </GlassCard>
         )}
 
-        <div className="mt-auto">
+        <div className="mt-auto space-y-2">
+          {gate && (
+            <Button
+              variant="outline"
+              onClick={() => navigate({ to: "/hunter-workout", search: { screen: "gate" } })}
+              className="h-12 w-full rounded-2xl"
+            >
+              Open Hunter’s Gate
+            </Button>
+          )}
           <Button
             onClick={() => navigate({ to: "/home" })}
             className="h-14 w-full rounded-2xl bg-gradient-primary text-base font-semibold text-[var(--primary-foreground)] shadow-glow"

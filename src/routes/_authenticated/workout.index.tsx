@@ -51,8 +51,12 @@ function Briefing() {
       <MobileFrame withNav>
         <GymLink />
         <header className="mb-5">
-          <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">{copy.briefingTag}</p>
-          <h1 className="mt-1 text-2xl font-bold">Mission in progress</h1>
+          <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">
+            {active.hunterGate ? "Hunter’s Gate" : copy.briefingTag}
+          </p>
+          <h1 className="mt-1 text-2xl font-bold">
+            {active.hunterGate ? "Quest workout in progress" : "Mission in progress"}
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             You have an unfinished {active.session.protocolName.toLowerCase()}. Pick up where you left off, or start fresh.
           </p>
@@ -66,7 +70,12 @@ function Briefing() {
         </GlassCard>
         <div className="grid grid-cols-2 gap-3">
           <Button
-            onClick={() => { if (confirm("Discard this unfinished workout and its logged sets?")) clearActiveSession(); }}
+            onClick={() => {
+              const message = active.hunterGate
+                ? "Discard this unfinished stage workout and its logged sets? Your accepted quest will stay active so you can restart later."
+                : "Discard this unfinished workout and its logged sets?";
+              if (confirm(message)) clearActiveSession();
+            }}
             variant="outline"
             className="glass h-12 rounded-2xl border-white/10"
           >

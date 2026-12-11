@@ -23,6 +23,7 @@ curl -fsS "$url/home" -o "$tmp/web/app.html"
 cp -R .output/public/assets "$tmp/web/"
 cp -R public/gymmane "$tmp/web/"
 cp -R public/gym-client "$tmp/web/"
+cp -R public/vision "$tmp/web/"
 cp public/manifest.webmanifest public/icon-{192,512}.png "$tmp/web/"
 find "$tmp/web/gym-client" -name '*.symbols' -delete
 aapt2 compile --dir android/res -o "$tmp/resources.zip"
@@ -32,6 +33,6 @@ jar cf "$tmp/classes.jar" -C "$tmp/classes" .
 d8 --min-api 24 --lib "$ANDROID_JAR" --output "$tmp/dex" "$tmp/classes.jar"
 (cd "$tmp/dex" && zip -q "$tmp/base.apk" classes.dex)
 zipalign -f 4 "$tmp/base.apk" "$tmp/aligned.apk"
-apk=downloads/QuestFit-1.31.apk
+apk=downloads/QuestFit-1.41.apk
 apksigner sign --v4-signing-enabled false --ks "$SIGNING_KEY" --ks-pass "file:$SIGNING_PASSWORD_FILE" --out "$apk" "$tmp/aligned.apk"
 apksigner verify "$apk"

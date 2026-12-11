@@ -1,3 +1,4 @@
+import { HunterHub, isHunterHubView, type HunterHubView } from "@/components/leveluplife/HunterHub";
 import { recordedDateLabel } from "@/lib/leveluplife/workoutActivity";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
@@ -37,8 +38,16 @@ import {
 
 export const Route = createFileRoute("/_authenticated/progress")({
   head: () => ({ meta: [{ title: "Progress — LevelUp Life" }] }),
-  component: ProgressPage,
+  validateSearch: (search: Record<string, unknown>): { view?: HunterHubView } =>
+    isHunterHubView(search.view) ? { view: search.view } : {},
+  component: ProgressRoute,
 });
+
+function ProgressRoute() {
+  const { view } = Route.useSearch();
+  const { user } = Route.useRouteContext();
+  return view ? <HunterHub view={view} scope={user?.id ?? "guest"} /> : <ProgressPage />;
+}
 
 const STAT_META = [
   {
@@ -317,7 +326,7 @@ function ProgressDetails({
 
 function ProgressPage() {
   const navigate = useNavigate();
-  const { state, progressPct, xpForNextLevel, workoutXpUncertain } = useApp();
+  const { state, progressPct, xpForNextLevel, dailyWorkoutXp, specialXpThisWeek } = useApp();
   useEffect(() => {
     if (!state.onboarded) navigate({ to: "/auth" });
   }, [state.onboarded, navigate]);
@@ -331,10 +340,13 @@ function ProgressPage() {
   return (
     <MobileFrame gym withNav>
       <h1 className="mb-5 text-center text-xl font-bold">Progress</h1>
+      <Link to="/progress" search={{ view: "gate" }} className="mb-5 flex min-h-11 items-center justify-between rounded-xl border border-border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-ring">
+        Hunter Hub <ChevronRight size={16} aria-hidden="true" />
+      </Link>
       <GymProgress sessions={state.workoutHistory} />
 
       {/* Hero level card */}
-      {mode.id === "hunter" ? <HunterRankCard level={state.level} xp={state.xp} xpForNextLevel={xpForNextLevel} promotions={state.hunterPromotions} rewards={state.hunterXpRewards} xpModel={state.hunterXpModel} workoutXpUncertain={workoutXpUncertain} className="mb-6" /> : <GlassCard glow className="mb-6 overflow-hidden">
+      {mode.id === "hunter" ? <HunterRankCard level={state.level} xp={state.xp} xpForNextLevel={xpForNextLevel} promotions={state.hunterPromotions} rewards={state.hunterXpRewards} xpModel={state.hunterXpModel} dailyWorkoutXp={dailyWorkoutXp} specialXpThisWeek={specialXpThisWeek} className="mb-6" /> : <GlassCard glow className="mb-6 overflow-hidden">
         <div className="flex items-end justify-between">
           <div>
             <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">

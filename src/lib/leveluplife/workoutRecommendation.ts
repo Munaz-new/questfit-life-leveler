@@ -113,6 +113,14 @@ export function progressionSuggestion(exerciseId: string, target: string, histor
   return `${name}: repeat the logged target. Record effort before considering a harder variation or more load.`;
 }
 
+export function hasLowTrainingReadiness(state: AppState, today: string) {
+  const report = state.adaptiveInput?.date === today ? state.adaptiveInput : null;
+  const checkin = state.checkin?.date === today ? state.checkin : null;
+  return Boolean(report && (report.physical === "sore" || report.physical === "recovering" ||
+    report.energy === "low" || report.energy === "exhausted")) ||
+    Boolean(checkin && (checkin.sore || checkin.energy === "low"));
+}
+
 export function recommendWorkouts(state: AppState, activity: Activity, studio: ProgressionWorkout[], today: string): WorkoutRecommendation[] {
   if (!state.profile) return [];
   const preferences = trainingPreferences(state, today);
@@ -126,11 +134,9 @@ export function recommendWorkouts(state: AppState, activity: Activity, studio: P
   const recent = new Set(exposure.filter(item => item.primary && item.daysAgo <= 1).map(item => item.muscle));
   const recentIds = new Set(state.lastMoves);
   const currentCheckin = state.checkin?.date === today ? state.checkin : null;
-  const report = state.adaptiveInput?.date === today ? state.adaptiveInput : null;
   const restDay = activity.days.some(day => day.isToday && day.schedule === "rest");
   const activeDays = [...recordedDays].filter(date => differenceInCalendarDays(activity.today, parseISO(date)) < 7).length;
-  const lowReadiness = Boolean(report && (report.physical === "sore" || report.physical === "recovering" || report.energy === "low" || report.energy === "exhausted")) ||
-    Boolean(currentCheckin && (currentCheckin.sore || currentCheckin.energy === "low"));
+  const lowReadiness = hasLowTrainingReadiness(state, today);
   const gentle = restDay || lowReadiness || activeDays >= 5 || recent.size >= 7 ||
     daysSinceLastWorkout >= 3;
   const checkin: Checkin = currentCheckin ?? { date: today, energy: "med", timeMin: preferences.durationMin,

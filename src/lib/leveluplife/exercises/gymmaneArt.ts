@@ -7,6 +7,7 @@ const slugs: Partial<Record<string, string>> = {
   "squat-goblet": "goblet-squat",
   "squat-split": "split-squat",
   "squat-pistol": "assisted-pistol-squat",
+  "lunge-bw": "reverse-lunge",
   "push-wall": "wall-push-up",
   "push-incline": "incline-push-up",
   "push-bw": "push-up",

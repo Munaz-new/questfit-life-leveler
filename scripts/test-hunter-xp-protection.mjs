@@ -29,13 +29,13 @@ try {
     assert.equal(saved.xp, 42);
     assert.deepEqual(saved.workoutHistory, [workout]);
     assert.deepEqual(saved.lastSummary, workout);
-    assert.deepEqual(allowance(saved), { remaining: 0, uncertain: true });
-    assert.deepEqual(allowance(saved, tomorrow), { remaining: 160, uncertain: false });
+    assert.deepEqual(allowance(saved), { earned: 0, remaining: 0, uncertain: true });
+    assert.deepEqual(allowance(saved, tomorrow), { earned: 0, remaining: 160, uncertain: false });
     const withLedger = read({ ...raw, hunterXpRewards: { [oldReward.id]: oldReward } });
     assert.equal(withLedger.workoutHistory[0].xpEarned, 40);
     assert.equal(withLedger.lastSummary.xpEarned, 40);
     assert.equal(withLedger.xp, 42);
-    assert.deepEqual(allowance(withLedger), { remaining: 120, uncertain: false });
+    assert.deepEqual(allowance(withLedger), { earned: 40, remaining: 120, uncertain: false });
 
     assert.equal(advancePlayerXp(legacy, invalid), null);
     assert.equal(awardHunterXp(legacy, { ...nextReward, amount: invalid }, earnedAt), legacy);

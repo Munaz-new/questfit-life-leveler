@@ -25,6 +25,27 @@ The [Android source](android/) and [iPhone Xcode project](ios/) are included for
 
 The adaptation engine is rule-based and runs locally. It does not require an external AI API key.
 
+## Hunter’s Gate rewards and backups
+
+Special quest XP is separate from the 160 XP daily workout cap. Each offer counts against its assigned Monday–Sunday week in the Gate’s saved timezone, even if the quest clears the following week. An assigned week has two offer IDs and a maximum of 1,000 bonus XP. Gate rewards and the final workout are saved in the same profile snapshot. Older Stage A completions stay recorded as they were earned.
+
+A private backup restores a snapshot, including its XP balances and reward receipts. Restoring an older offline file can roll progress back and make an offer playable again if its window is still open. Replaying it earns against the restored balance. A later backup containing the receipt blocks a second award for that offer. QuestFit has no server ledger to reconcile separate devices or deliberate offline storage or clock changes. Keep your latest backup to retain your most recent progress.
+
+New S-Rank clears award 250 Hunter Coins and an Epic Chest. New Legendary clears award 500 coins and a Legendary Chest. Earlier clears keep their original rewards. Coins are totaled from the saved transaction ledger.
+
+| Chest | Rare | Epic | Legendary | Mythical |
+|---|---:|---:|---:|---:|
+| Epic | 45% | 40% | 14% | 1% |
+| Legendary | 0% | 60% | 35% | 5% |
+
+Each chest contains one cosmetic. Within each rarity, its emblem, frame, aura and collectible are equally likely. QuestFit seals the result when the quest reward is saved, and opening the chest adds it to the collection. Duplicates increase the owned count. They grant no coins or replacement rolls. The profile can display one emblem, one frame and one aura. Collectibles stay in Inventory. Chests are earned through play and have no purchase or reroll option.
+
+Backups made after a chest is earned retain its sealed result. Restoring a file saved before the award removes the subsequent coin, chest and collection records along with other newer progress. An eligible quest replay after that rollback can produce a new chest result. A backup saved before opening an already earned chest retains the same item when opened again.
+
+Open Hunter Hub from Progress for the Gate, Inventory, Store and achievement titles. Store prices are fixed in Hunter Coins. Each unique purchase creates one ledger debit that also serves as the ownership receipt. Store cosmetics affect the profile. Achievement titles unlock from recorded Gate clears and are separate from the E–EX rank system. The unlock date comes from the clear that reached the milestone. Older Stage A clears count when their recorded completion and workouts are still available.
+
+Restoring a backup saved before a purchase restores the old balance and removes that purchase. A restored file containing the debit already owns the item and blocks a repeat purchase. Separate offline copies cannot reconcile purchases made independently.
+
 ## Technology
 
 - **Application:** React 19, TypeScript, TanStack Start, and TanStack Router

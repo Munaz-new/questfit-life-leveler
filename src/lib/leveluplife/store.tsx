@@ -1,3 +1,15 @@
+import { toggleHunterTitle, type HunterTitles } from "./hunterTitles";
+import { openInventoryChest, purchaseStoreItem, toggleInventoryItem, type HunterInventory } from "./hunterInventory";
+import { creditClearedGate, qualifiesGateStage, repairMissingGateRewards } from "./hunterGateRewards";
+import {
+  activeGateStageId, gateWorkoutBinding, recordGateStage, refreshHunterGate, respondToGate,
+  setGateOfferPrescription, visibleGateOffer, type GateMovePrescription, type GateWorkout, type HunterGate,
+} from "./hunterGate";
+import { buildGateStagePrescription, planGateStage, sanitizeGatePrescription } from "./hunterGateTraining";
+import {
+  applyBossDamageEvent, bossById, buildBossEncounterPlan, createInitialBossProgress,
+  damageForBossStep, type BossBattleRecord, type BossId, type HunterBossSessionState,
+} from "./hunterBoss";
 import { workspaceKey } from "./workspace";
 import { exerciseById } from "./exercises/library";
 import { legacyJournalEntries, type JournalEntry } from "./journal";
@@ -15,7 +27,10 @@ import type {
   ActiveSessionState,
   AppState,
   Checkin,
+  FitnessLevel,
   GymSchedule,
+  HunterInstructor,
+  HunterSessionState,
   Quest,
   SetPerformance,
   SummaryState,
@@ -30,7 +45,7 @@ import { initialState, readSavedState, validateSavedState } from "./savedState";
 import { defaultQuestsFor } from "./data";
 import type { Session } from "./engine/builder";
 import { estimateCalories, parseTarget, xpForMove } from "./engine/xp";
-import { awardHunterXp, isXpAmount, playerXpRequirement, studioXpAmount, workoutXpAllowance, workoutXpRemaining } from "./hunterXp";
+import { awardHunterXp, isXpAmount, playerXpRequirement, studioXpAmount, weeklySpecialXp, workoutXpAllowance, workoutXpRemaining } from "./hunterXp";
 import { generateDay, recalibrateDay } from "./day/engine";
 import { buildHistory } from "./day/history";
 import {
@@ -38,6 +53,7 @@ import {
   questHabits, restoreProgressionClaims, type ProgressionWorkout,
 } from "./progression";
 import { scheduledRoutineId } from "./scheduledRoutine";
+import { normalizeVoiceCoachPrefs, type VoiceCoachPreferences } from "./visionVoiceCoach";
 import { getWorkoutActivity, workoutDateKey, workoutScheduleHistory } from "./workoutActivity";
 import type { AdaptiveInput, DailyMission, DailyPlan, DayRecord } from "./day/types";
 
@@ -49,6 +65,16 @@ function today(): string {
 
 function flattenSession(s: Session): string[] {
   return [...s.warmup, ...s.main, ...s.cooldown].map((m) => m.id);
+}
+
+function createActiveSession(session: Session, activityId: string, startedAt: number, options?: {
+  forceProtocol?: string;
+  hunterGate?: GateWorkout;
+}): ActiveSessionState {
+  return {
+    activityId, startedAt, order: flattenSession(session), cursor: 0, currentSet: 1, inRest: false,
+    completed: [], completedPositions: [], workingPositions: [], skipped: [], ...options, session,
+  };
 }
 
 function completedPositions(active: ActiveSessionState): number[] {
@@ -63,7 +89,7 @@ function trackWorkingSet(active: ActiveSessionState, performance?: SetPerformanc
   return [...positions, active.cursor];
 }
 
-function restoreActiveSession(active: ActiveSessionState | null | undefined): ActiveSessionState | null {
+function restoreActiveSession<T extends ActiveSessionState>(active: T | null | undefined): T | null {
   if (!active) return null;
   const available = (id: string) => Boolean(exerciseById(id));
   if (active.order.every(available)) return active;
@@ -91,6 +117,160 @@ function restoreActiveSession(active: ActiveSessionState | null | undefined): Ac
     inRest: currentAvailable && active.inRest };
 }
 
+function enterRestIn<T extends ActiveSessionState>(a: T | null | undefined): T | null {
+  return a ? { ...a, inRest: true } : null;
+}
+
+function exitRestIn<T extends ActiveSessionState>(a: T | null | undefined): T | null {
+  if (!a) return null;
+  return { ...a, inRest: false, cursor: Math.min(a.order.length - 1, a.cursor + 1), currentSet: 1 };
+}
+
+function bumpSetIn<T extends ActiveSessionState>(a: T | null | undefined, performance?: SetPerformance): T | null {
+  if (!a || a.inRest) return a ?? null;
+  const loggedSets = [...(a.loggedSets ?? []), { exerciseId: a.order[a.cursor], ...performance }];
+  const workingPositions = trackWorkingSet(a, performance);
+  return { ...a, loggedSets, workingPositions, currentSet: a.currentSet + 1 };
+}
+
+function completeMoveIn<T extends ActiveSessionState>(a: T | null | undefined, performance?: SetPerformance): T | null {
+  if (!a || a.inRest) return a ?? null;
+  const id = a.order[a.cursor];
+  const positions = completedPositions(a);
+  if (positions.includes(a.cursor)) return a;
+  const loggedSets = [...(a.loggedSets ?? []), { exerciseId: id, ...performance }];
+  return {
+    ...a,
+    loggedSets,
+    completed: [...a.completed, id],
+    workingPositions: trackWorkingSet(a, performance),
+    completedPositions: [...positions, a.cursor],
+    currentSet: 1,
+  };
+}
+
+function skipMoveIn<T extends ActiveSessionState>(a: T | null | undefined): T | null {
+  if (!a) return null;
+  const id = a.order[a.cursor];
+  return { ...a, skipped: [...a.skipped, id], currentSet: 1 };
+}
+
+function finishWorkoutIn(
+  s: AppState,
+  a: ActiveSessionState,
+  sessionKey: "activeSession" | "hunterSession" | "bossSession",
+  finishedAt: Date,
+  date: string,
+  planDate: string,
+  rolls: Readonly<{ rarity: number; item: number }>,
+): AppState {
+  const activityId = a.activityId ?? `workout:legacy:${a.startedAt}:${a.session.id}`;
+  if (s.workoutHistory.some((workout) => workout.activityId === activityId) ||
+      Object.hasOwn(s.hunterXpRewards ?? {}, activityId)) {
+    return { ...s, [sessionKey]: null };
+  }
+  const allMoves = [...a.session.warmup, ...a.session.main, ...a.session.cooldown];
+  const completedSet = new Set(completedPositions(a));
+  const completedMoves = allMoves.filter((_, index) => completedSet.has(index));
+  const completionPct = allMoves.length ? completedMoves.length / allMoves.length : 0;
+  const partial = completionPct < 0.7;
+  let xpEarned = completedMoves.reduce((sum, m) => sum + xpForMove(m), 0);
+  if (partial) xpEarned = Math.round(xpEarned * 0.5);
+  xpEarned = isXpAmount(xpEarned) ? Math.min(xpEarned, workoutXpRemaining(s, date)) : 0;
+  const durationSec = Math.round((finishedAt.getTime() - a.startedAt) / 1000);
+  const patternHits: Record<string, number> = {};
+  for (const m of completedMoves) patternHits[m.pattern] = (patternHits[m.pattern] ?? 0) + 1;
+
+  const summary: SummaryState = {
+    activityId,
+    date,
+    loggedSets: a.loggedSets ?? [],
+    protocolId: a.session.protocolId,
+    protocolName: a.session.protocolName,
+    durationSec,
+    totalMoves: allMoves.length,
+    completedMoves: completedMoves.length,
+    skippedMoves: a.skipped.length,
+    xpEarned,
+    caloriesEst: estimateCalories(durationSec, s.profile?.weight),
+    patternHits,
+    partial,
+  };
+
+  const quests = !partial
+    ? s.quests.map((q) => (q.id === "workout" ? { ...q, done: true } : q))
+    : s.quests;
+
+  const recent = [...s.recentCompletion, completionPct].slice(-3);
+  let boost: -1 | 0 | 1 = s.adaptiveBoost;
+  if (recent.length === 3 && recent.every((p) => p >= 0.9)) boost = 1;
+  else if (recent.slice(-2).every((p) => p <= 0.5)) boost = -1;
+  else if (recent.length >= 2 && recent.slice(-2).every((p) => p >= 0.7)) boost = 0;
+
+  const plan = s.dailyPlan;
+  const workoutMission = plan?.missions.find((m) =>
+    m.kind === "workout" && m.protocolId === summary.protocolId && !m.done,
+  );
+  const dailyPlan = !partial && plan?.date === planDate && workoutMission
+    ? { ...plan, missions: plan.missions.map((m) =>
+        m.id === workoutMission.id ? { ...m, done: true } : m,
+      ) }
+    : plan;
+  const working = new Set(a.workingPositions ?? completedSet);
+  const exercises = partial ? [] : a.session.main.flatMap((move, index) => {
+    const position = index + a.session.warmup.length;
+    if (!completedSet.has(position) || !working.has(position)) return [];
+    const exercise = exerciseById(move.id);
+    return exercise ? [exercise] : [];
+  });
+  const scheduledId = scheduledRoutineId(s, finishedAt);
+  const progressed = creditWorkoutProgress(s, {
+    id: activityId,
+    date,
+    label: summary.protocolName,
+    exercises,
+    scheduled: Boolean(scheduledId && summary.protocolId === `routine-${scheduledId}`),
+  });
+  const credited = awardHunterXp(progressed, {
+    id: activityId, date, label: summary.protocolName,
+    amount: xpEarned, source: "workout",
+  }, finishedAt.toISOString());
+
+  if (credited === progressed) summary.xpEarned = 0;
+
+  let hunterGate = a.hunterGate ? recordGateStage(s.hunterGate, a, activityId, finishedAt.getTime(),
+    !partial && exercises.length > 0 && exercises.length === a.session.main.length &&
+    qualifiesGateStage(s.hunterGate, a.hunterGate.offerId, progressed.progressionRewards?.[activityId])) : s.hunterGate;
+  const finished: AppState = {
+    ...credited,
+    lastMoves: a.order,
+    quests,
+    dailyPlan,
+    adaptiveBoost: boost,
+    recentCompletion: recent,
+    [sessionKey]: null,
+    lastSummary: summary,
+    workoutHistory: [summary, ...s.workoutHistory],
+  };
+  if (hunterGate && hunterGate !== s.hunterGate) {
+    const nextOffer = a.hunterGate
+      ? hunterGate.weeks.flatMap(week => week.offers).find(offer => offer.id === a.hunterGate!.offerId)
+      : undefined;
+    if (nextOffer?.status === "accepted") {
+      const stageKey = activeGateStageId(nextOffer);
+      if (!nextOffer.prescriptions?.[stageKey]) {
+        hunterGate = setGateOfferPrescription(
+          hunterGate,
+          nextOffer.id,
+          buildGateStagePrescription(finished, nextOffer, finishedAt.getTime()),
+        );
+      }
+    }
+    return creditClearedGate(finished, hunterGate, activityId, s.level, date, finishedAt.toISOString(), rolls);
+  }
+  return finished;
+}
+
 function creditDailyMission(state: AppState, mission: DailyMission, date: string): AppState {
   const rewarded = creditMissionProgress(state, mission, date);
   return rewarded === state ? state : awardHunterXp(rewarded, {
@@ -108,6 +288,41 @@ function recordFor(plan: DailyPlan): DayRecord {
     stats: done.map((m) => m.stat),
     workout: done.some((m) => m.kind === "workout"),
     recoveryMode: plan.recoveryMode,
+  };
+}
+
+function applyBossStepDamage(
+  s: AppState,
+  nextSession: HunterBossSessionState,
+  prevCursor: number,
+  prevSet: number,
+  now: number,
+): AppState {
+  const progress = s.hunterBoss ?? createInitialBossProgress();
+  const bossId = nextSession.bossBattle.bossId;
+  const record = progress.battles[bossId];
+  if (!record || record.battleId !== nextSession.bossBattle.battleId) {
+    return { ...s, bossSession: nextSession };
+  }
+  const allMoves = [...nextSession.session.warmup, ...nextSession.session.main, ...nextSession.session.cooldown];
+  const move = allMoves[prevCursor];
+  if (!move) return { ...s, bossSession: nextSession };
+  const parsed = parseTarget(move.reps);
+  const moveSets = parsed.kind === "reps" ? Math.max(1, parsed.sets) : Math.max(1, parsed.sets ?? 1);
+  const dmg = damageForBossStep(bossId, nextSession.experience, prevCursor, prevSet, allMoves.length, moveSets);
+  const eventId = `${record.battleId}:set:${prevCursor}:${prevSet}`;
+  const updated = applyBossDamageEvent(record, eventId, dmg, now);
+  const newlyDefeated = updated.status === "completed" && record.status !== "completed";
+  return {
+    ...s,
+    bossSession: nextSession,
+    hunterBoss: {
+      ...progress,
+      battles: { ...progress.battles, [bossId]: updated },
+      defeatedCounts: newlyDefeated
+        ? { ...progress.defeatedCounts, [bossId]: (progress.defeatedCounts[bossId] ?? 0) + 1 }
+        : progress.defeatedCounts,
+    },
   };
 }
 
@@ -129,6 +344,35 @@ interface Ctx {
   creditSleepLog: (entryId: string, date: string, hours: number) => void;
   syncStudioWorkouts: (workouts: ProgressionWorkout[]) => void;
   logWater: () => void;
+  gateNow: number;
+  gateSaved: boolean;
+  savedGate: HunterGate | undefined;
+  refreshGate: () => void;
+  setGateOffers: (enabled: boolean) => void;
+  respondToGateOffer: (id: string, action: "accept" | "decline" | "abandon") => void;
+  startGateStage: (id: string, studio: ProgressionWorkout[]) => void;
+  customizeGateStage: (id: string, moves: GateMovePrescription[]) => void;
+  resetGateStagePrescription: (id: string) => void;
+  setExperienceLevel: (level: FitnessLevel) => void;
+  setHunterInstructor: (instructor: HunterInstructor) => void;
+  setVoiceCoach: (voiceCoach: VoiceCoachPreferences) => void;
+  clearHunterSession: () => void;
+  completeHunterMove: (performance?: SetPerformance) => void;
+  skipHunterMove: () => void;
+  bumpHunterSet: (performance?: SetPerformance) => void;
+  enterHunterRest: () => void;
+  exitHunterRest: () => void;
+  finishHunterSession: () => void;
+  startBossBattle: (bossId: BossId) => void;
+  pauseBossBattle: () => void;
+  resumeBossBattle: () => void;
+  abandonBossBattle: (bossId: BossId) => void;
+  completeBossMove: (performance?: SetPerformance) => void;
+  skipBossMove: () => void;
+  bumpBossSet: (performance?: SetPerformance) => void;
+  enterBossRest: () => void;
+  exitBossRest: () => void;
+  finishBossBattle: () => void;
   startMission: (s: Session, opts?: { forceProtocol?: string }) => void;
   clearActiveSession: () => void;
   completeCurrentMove: (performance?: SetPerformance) => void;
@@ -137,6 +381,17 @@ interface Ctx {
   enterRest: () => void;
   exitRest: () => void;
   finishMission: () => void;
+  savedHunterInventory: HunterInventory | undefined;
+  savedHunterTitles: HunterTitles | undefined;
+  savedHunterXpRewards: AppState["hunterXpRewards"];
+  titlesSaved: boolean;
+  purchaseHunterItem: (id: string) => void;
+  equipHunterTitle: (id: string) => void;
+  inventorySaved: boolean;
+  inventorySaveError: "storage" | "changed" | null;
+  retryInventorySave: () => void;
+  openHunterChest: (id: string) => void;
+  equipHunterItem: (id: string) => void;
   daysSinceLastWorkout: number;
   workoutActivity: ReturnType<typeof getWorkoutActivity>;
   saveRoutine: (routine: WorkoutRoutine) => void;
@@ -150,6 +405,8 @@ interface Ctx {
   setAppearance: (appearance: NonNullable<AppState["appearance"]>) => void;
   resetAll: () => void;
   workoutXpUncertain: boolean;
+  dailyWorkoutXp: ReturnType<typeof workoutXpAllowance>;
+  specialXpThisWeek: number;
   xpForNextLevel: number;
   progressPct: number;
 }
@@ -183,6 +440,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   const [hydrated, setHydrated] = useState(false);
+  const [gateNow, setGateNow] = useState(0);
+  const [savedGate, setSavedGate] = useState<HunterGate>();
+  const [savedHunterInventory, setSavedHunterInventory] = useState<HunterInventory>();
+  const [savedHunterTitles, setSavedHunterTitles] = useState<HunterTitles>();
+  const [savedHunterXpRewards, setSavedHunterXpRewards] = useState<AppState["hunterXpRewards"]>();
+
+  const refreshGate = useCallback(() => {
+    const now = Date.now();
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    // Capture random samples outside the updater so React may retry it safely.
+    const samples = crypto.getRandomValues(new Uint32Array(7));
+    setGateNow(now);
+    setState(current => {
+      if (!current.onboarded || !current.profile) return current;
+      let index = 0;
+      const liveGateSession = current.hunterSession ?? current.activeSession;
+      let gate = refreshHunterGate(current.hunterGate, now, current.profile, zone,
+        () => samples[index++] / 2 ** 32, liveGateSession);
+      const offer = visibleGateOffer(gate, now, liveGateSession);
+      if (offer?.status === "accepted") {
+        const stageKey = activeGateStageId(offer);
+        if (!offer.prescriptions?.[stageKey]) {
+          gate = setGateOfferPrescription(gate, offer.id, buildGateStagePrescription(current, offer, now));
+        }
+      }
+      return gate === current.hunterGate ? current : { ...current, hunterGate: gate };
+    });
+  }, []);
   const syncStudioWorkouts = useCallback((workouts: ProgressionWorkout[]) => {
     setState((s) => workouts.reduce((current, workout) => {
       if (Object.hasOwn(current.progressionRewards ?? {}, workout.id)) return current;
@@ -211,10 +496,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (raw !== null) {
         const stored = readSavedState(raw);
         const restored = restoreProgressionClaims({
-          ...stored, activeSession: restoreActiveSession(stored.activeSession),
+          ...stored,
+          activeSession: restoreActiveSession(stored.activeSession),
+          hunterSession: restoreActiveSession(stored.hunterSession),
+          bossSession: restoreActiveSession(stored.bossSession),
+        });
+        const repairSamples = crypto.getRandomValues(new Uint32Array(2));
+        const repaired = repairMissingGateRewards(restored, {
+          rarity: repairSamples[0] / 2 ** 32,
+          item: repairSamples[1] / 2 ** 32,
         });
         lastSavedState.current = restored;
-        setState(restored);
+        setSavedGate(restored.hunterGate);
+        setSavedHunterInventory(restored.hunterInventory);
+        setSavedHunterTitles(restored.hunterTitles);
+        setSavedHunterXpRewards(restored.hunterXpRewards);
+        setState(repaired);
       }
       lastSavedRaw.current = raw;
       setReadError(false);
@@ -240,6 +537,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       persistGuestMode();
       persistDemoGender();
       lastSavedState.current = savedState;
+      setSavedGate(savedState.hunterGate);
+      setSavedHunterInventory(savedState.hunterInventory);
+      setSavedHunterTitles(savedState.hunterTitles);
+      setSavedHunterXpRewards(savedState.hunterXpRewards);
       setSaveError(null);
     } catch {
       setSaveError("storage");
@@ -268,10 +569,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Ctx>(() => {
     const xpForNextLevel = playerXpRequirement(state);
+    const dailyWorkoutXp = workoutXpAllowance(state, workoutDateKey(workoutActivity.today));
     return {
       hydrated,
       state,
-      workoutXpUncertain: workoutXpAllowance(state, workoutDateKey(workoutActivity.today)).uncertain,
+      workoutXpUncertain: dailyWorkoutXp.uncertain,
+      dailyWorkoutXp,
+      specialXpThisWeek: weeklySpecialXp(state.hunterXpRewards, state.hunterGate, gateNow),
       xpForNextLevel,
       progressPct: Math.min(100, Math.round((state.xp / xpForNextLevel) * 100)),
       daysSinceLastWorkout: workoutActivity.daysSinceLastWorkout,
@@ -369,177 +673,363 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState((s) => creditSleepProgress(s, entryId, date, hours, currentDate));
       },
       syncStudioWorkouts,
+      gateNow,
+      gateSaved: savedGate === state.hunterGate,
+      savedGate,
+      refreshGate,
+      setGateOffers: enabled => setState(current => {
+        const gate = current.hunterGate;
+        return gate && gate.enabled !== enabled ? { ...current, hunterGate: { ...gate, enabled } } : current;
+      }),
+      respondToGateOffer: (id, action) => {
+        const now = Date.now();
+        setGateNow(now);
+        setState(current => {
+          const gate = current.hunterGate;
+          if (!gate || gate !== savedGate) return current;
+          let next = respondToGate(gate, id, action, now);
+          if (next === gate) return current;
+          if (action === "accept" && current.profile) {
+            const acceptedOffer = next.weeks.flatMap(week => week.offers).find(offer => offer.id === id);
+            if (acceptedOffer?.status === "accepted") {
+              next = setGateOfferPrescription(next, id, buildGateStagePrescription(current, acceptedOffer, now));
+            }
+          }
+          return { ...current, hunterGate: next };
+        });
+      },
+      startGateStage: (id, studio) => {
+        const now = Date.now();
+        const activityId = `workout:${crypto.randomUUID()}`;
+        setGateNow(now);
+        setState(current => {
+          const gate = current.hunterGate;
+          if (current.hunterSession || !gate || gate !== savedGate) return current;
+          const offer = visibleGateOffer(gate, now, current.hunterSession);
+          if (offer?.id !== id || offer.status !== "accepted") return current;
+          const result = planGateStage(current, gate, offer, now, studio);
+          if (!("workout" in result)) return current;
+          const stageKey = activeGateStageId(offer);
+          const nextGate = offer.prescriptions?.[stageKey]
+            ? gate
+            : setGateOfferPrescription(gate, offer.id, result.workout.prescription);
+          const hunterSession: HunterSessionState = {
+            ...createActiveSession(result.workout.session, activityId, now, {
+              hunterGate: gateWorkoutBinding(offer),
+            }),
+            hunterGate: gateWorkoutBinding(offer),
+            experience: result.workout.experience,
+          };
+          return {
+            ...current,
+            hunterGate: nextGate,
+            hunterSession,
+          };
+        });
+      },
+      customizeGateStage: (id, moves) => {
+        const now = Date.now();
+        setGateNow(now);
+        setState(current => {
+          const gate = current.hunterGate;
+          if (!gate || gate !== savedGate) return current;
+          const offer = gate.weeks.flatMap(week => week.offers).find(candidate => candidate.id === id);
+          if (!offer || offer.status !== "accepted") return current;
+          const prescription = sanitizeGatePrescription(offer, current, moves);
+          if (!prescription) return current;
+          return { ...current, hunterGate: setGateOfferPrescription(gate, id, prescription) };
+        });
+      },
+      resetGateStagePrescription: (id) => {
+        const now = Date.now();
+        setGateNow(now);
+        setState(current => {
+          const gate = current.hunterGate;
+          if (!gate || gate !== savedGate || !current.profile) return current;
+          const offer = gate.weeks.flatMap(week => week.offers).find(candidate => candidate.id === id);
+          if (!offer || offer.status !== "accepted") return current;
+          const prescription = buildGateStagePrescription(current, offer, now);
+          return { ...current, hunterGate: setGateOfferPrescription(gate, id, prescription) };
+        });
+      },
+      setExperienceLevel: (level) => {
+        const now = Date.now();
+        setGateNow(now);
+        setState(current => {
+          if (!current.profile || current.profile.level === level) return current;
+          const updated: AppState = { ...current, profile: { ...current.profile, level } };
+          const gate = updated.hunterGate;
+          const offer = visibleGateOffer(gate, now, updated.hunterSession);
+          if (gate && offer?.status === "accepted" && updated.hunterSession?.hunterGate?.offerId !== offer.id) {
+            const stageKey = activeGateStageId(offer);
+            if (!offer.prescriptions?.[stageKey]?.customized) {
+              return {
+                ...updated,
+                hunterGate: setGateOfferPrescription(gate, offer.id, buildGateStagePrescription(updated, offer, now)),
+              };
+            }
+          }
+          return updated;
+        });
+      },
+      setHunterInstructor: (hunterInstructor) =>
+        setState((s) => (s.hunterInstructor === hunterInstructor ? s : { ...s, hunterInstructor })),
+      setVoiceCoach: (voiceCoach) => {
+        const clean = normalizeVoiceCoachPrefs(voiceCoach);
+        setState((s) => ({ ...s, voiceCoach: clean }));
+      },
+      clearHunterSession: () => setState((s) => ({ ...s, hunterSession: null })),
+      enterHunterRest: () => setState((s) => (s.hunterSession ? { ...s, hunterSession: enterRestIn(s.hunterSession) } : s)),
+      exitHunterRest: () => setState((s) => (s.hunterSession ? { ...s, hunterSession: exitRestIn(s.hunterSession) } : s)),
+      bumpHunterSet: (performance) =>
+        setState((s) => (s.hunterSession ? { ...s, hunterSession: bumpSetIn(s.hunterSession, performance) } : s)),
+      completeHunterMove: (performance) =>
+        setState((s) => (s.hunterSession ? { ...s, hunterSession: completeMoveIn(s.hunterSession, performance) } : s)),
+      skipHunterMove: () =>
+        setState((s) => (s.hunterSession ? { ...s, hunterSession: skipMoveIn(s.hunterSession) } : s)),
+      finishHunterSession: () => {
+        const finishedAt = new Date();
+        const date = workoutDateKey(finishedAt);
+        const planDate = finishedAt.toISOString().slice(0, 10);
+        const samples = crypto.getRandomValues(new Uint32Array(2));
+        const rolls = { rarity: samples[0] / 2 ** 32, item: samples[1] / 2 ** 32 };
+        setState((s) => (s.hunterSession ? finishWorkoutIn(s, s.hunterSession, "hunterSession", finishedAt, date, planDate, rolls) : s));
+      },
+      startBossBattle: (bossId) => {
+        const boss = bossById(bossId);
+        if (!boss?.playable) return;
+        const now = Date.now();
+        const freshBattleId = `boss:${bossId}:${crypto.randomUUID()}`;
+        const activityId = `workout:${crypto.randomUUID()}`;
+        setState(current => {
+          const progress = current.hunterBoss ?? createInitialBossProgress();
+          const existing = progress.battles[bossId];
+          if (current.bossSession?.bossBattle.bossId === bossId &&
+              existing && existing.battleId === current.bossSession.bossBattle.battleId &&
+              (existing.status === "active" || existing.status === "paused")) {
+            return existing.status === "paused"
+              ? {
+                ...current,
+                hunterBoss: {
+                  ...progress,
+                  battles: { ...progress.battles, [bossId]: { ...existing, status: "active", updatedAt: now } },
+                },
+              }
+              : current;
+          }
+          const plan = buildBossEncounterPlan(bossId, current);
+          const session: HunterBossSessionState = {
+            ...createActiveSession(plan.session, activityId, now),
+            bossBattle: { bossId, battleId: freshBattleId },
+            experience: plan.experience,
+          };
+          const record: BossBattleRecord = {
+            battleId: freshBattleId,
+            bossId,
+            status: "active",
+            experience: plan.experience,
+            maxHp: plan.maxHp,
+            currentHp: plan.maxHp,
+            appliedEvents: [],
+            completedSets: 0,
+            totalSets: plan.totalSets,
+            startedAt: now,
+            updatedAt: now,
+          };
+          return {
+            ...current,
+            bossSession: session,
+            hunterBoss: {
+              ...progress,
+              battles: { ...progress.battles, [bossId]: record },
+            },
+          };
+        });
+      },
+      pauseBossBattle: () => {
+        const now = Date.now();
+        setState(current => {
+          const bossSession = current.bossSession;
+          const progress = current.hunterBoss;
+          if (!bossSession || !progress) return current;
+          const bossId = bossSession.bossBattle.bossId;
+          const record = progress.battles[bossId];
+          if (!record || record.battleId !== bossSession.bossBattle.battleId || record.status !== "active") {
+            return current;
+          }
+          return {
+            ...current,
+            hunterBoss: {
+              ...progress,
+              battles: { ...progress.battles, [bossId]: { ...record, status: "paused", updatedAt: now } },
+            },
+          };
+        });
+      },
+      resumeBossBattle: () => {
+        const now = Date.now();
+        setState(current => {
+          const bossSession = current.bossSession;
+          const progress = current.hunterBoss;
+          if (!bossSession || !progress) return current;
+          const bossId = bossSession.bossBattle.bossId;
+          const record = progress.battles[bossId];
+          if (!record || record.battleId !== bossSession.bossBattle.battleId || record.status !== "paused") {
+            return current;
+          }
+          return {
+            ...current,
+            hunterBoss: {
+              ...progress,
+              battles: { ...progress.battles, [bossId]: { ...record, status: "active", updatedAt: now } },
+            },
+          };
+        });
+      },
+      abandonBossBattle: (bossId) => {
+        const now = Date.now();
+        setState(current => {
+          const progress = current.hunterBoss ?? createInitialBossProgress();
+          const record = progress.battles[bossId];
+          const clearedSession = current.bossSession?.bossBattle.bossId === bossId ? null : current.bossSession;
+          if (!record || record.status === "completed" || record.status === "abandoned") {
+            return clearedSession === current.bossSession ? current : { ...current, bossSession: clearedSession };
+          }
+          return {
+            ...current,
+            bossSession: clearedSession,
+            hunterBoss: {
+              ...progress,
+              battles: { ...progress.battles, [bossId]: { ...record, status: "abandoned", updatedAt: now } },
+            },
+          };
+        });
+      },
+      enterBossRest: () =>
+        setState((s) => (s.bossSession ? { ...s, bossSession: enterRestIn(s.bossSession) } : s)),
+      exitBossRest: () =>
+        setState((s) => (s.bossSession ? { ...s, bossSession: exitRestIn(s.bossSession) } : s)),
+      bumpBossSet: (performance) => {
+        const now = Date.now();
+        setState((s) => {
+          if (!s.bossSession || s.bossSession.inRest) return s;
+          const nextSession = bumpSetIn(s.bossSession, performance);
+          if (!nextSession) return s;
+          return applyBossStepDamage(s, nextSession, s.bossSession.cursor, s.bossSession.currentSet, now);
+        });
+      },
+      completeBossMove: (performance) => {
+        const now = Date.now();
+        setState((s) => {
+          if (!s.bossSession || s.bossSession.inRest) return s;
+          const nextSession = completeMoveIn(s.bossSession, performance);
+          if (!nextSession || nextSession === s.bossSession) return s;
+          return applyBossStepDamage(s, nextSession, s.bossSession.cursor, s.bossSession.currentSet, now);
+        });
+      },
+      skipBossMove: () =>
+        setState((s) => (s.bossSession ? { ...s, bossSession: skipMoveIn(s.bossSession) } : s)),
+      finishBossBattle: () => {
+        const finishedAt = new Date();
+        const date = workoutDateKey(finishedAt);
+        const planDate = finishedAt.toISOString().slice(0, 10);
+        const samples = crypto.getRandomValues(new Uint32Array(2));
+        const rolls = { rarity: samples[0] / 2 ** 32, item: samples[1] / 2 ** 32 };
+        setState((s) => {
+          if (!s.bossSession) return s;
+          const bossSession = s.bossSession;
+          const finished = finishWorkoutIn(s, bossSession, "bossSession", finishedAt, date, planDate, rolls);
+          const progress = finished.hunterBoss;
+          if (!progress) return finished;
+          const bossId = bossSession.bossBattle.bossId;
+          const record = progress.battles[bossId];
+          if (!record || record.battleId !== bossSession.bossBattle.battleId || record.status === "completed") {
+            return finished;
+          }
+          const resolvedStatus = record.currentHp === 0 ? "completed" : "abandoned";
+          const defeatedCounts = resolvedStatus === "completed"
+            ? { ...progress.defeatedCounts, [bossId]: (progress.defeatedCounts[bossId] ?? 0) + 1 }
+            : progress.defeatedCounts;
+          return {
+            ...finished,
+            hunterBoss: {
+              ...progress,
+              defeatedCounts,
+              battles: {
+                ...progress.battles,
+                [bossId]: {
+                  ...record,
+                  status: resolvedStatus,
+                  updatedAt: finishedAt.getTime(),
+                  completedAt: resolvedStatus === "completed" ? finishedAt.getTime() : undefined,
+                },
+              },
+            },
+          };
+        });
+      },
       logSitting: (h) =>
         setState((s) => ({ ...s, sittingHoursToday: Math.max(0, Math.min(16, h)) })),
       startMission: (session, opts) => {
         const activityId = `workout:${crypto.randomUUID()}`;
         const startedAt = Date.now();
-        setState((s) => {
-          if (s.activeSession) return s;
-          const order = flattenSession(session);
-          const active: ActiveSessionState = {
-            activityId,
-            startedAt,
-            order,
-            cursor: 0,
-            currentSet: 1,
-            inRest: false,
-            completed: [],
-            completedPositions: [],
-            workingPositions: [],
-            skipped: [],
-            forceProtocol: opts?.forceProtocol,
-            session,
-          };
-          return { ...s, activeSession: active };
+        setState(s => s.activeSession ? s : {
+          ...s, activeSession: createActiveSession(session, activityId, startedAt, opts),
         });
       },
       clearActiveSession: () => setState((s) => ({ ...s, activeSession: null })),
-      enterRest: () =>
-        setState((s) =>
-          s.activeSession ? { ...s, activeSession: { ...s.activeSession, inRest: true } } : s,
-        ),
-      exitRest: () =>
-        setState((s) => {
-          if (!s.activeSession) return s;
-          const a = s.activeSession;
-          return {
-            ...s,
-            activeSession: {
-              ...a,
-              inRest: false,
-              cursor: Math.min(a.order.length - 1, a.cursor + 1),
-              currentSet: 1,
-            },
-          };
-        }),
+      enterRest: () => setState((s) => (s.activeSession ? { ...s, activeSession: enterRestIn(s.activeSession) } : s)),
+      exitRest: () => setState((s) => (s.activeSession ? { ...s, activeSession: exitRestIn(s.activeSession) } : s)),
       bumpSet: (performance) =>
-        setState((s) => {
-          const a = s.activeSession;
-          if (!a || a.inRest) return s;
-          const loggedSets = [...(a.loggedSets ?? []), { exerciseId: a.order[a.cursor], ...performance }];
-          const workingPositions = trackWorkingSet(a, performance);
-          return { ...s, activeSession: {
-            ...a, loggedSets, workingPositions, currentSet: a.currentSet + 1,
-          } };
-        }),
+        setState((s) => (s.activeSession ? { ...s, activeSession: bumpSetIn(s.activeSession, performance) } : s)),
       completeCurrentMove: (performance) =>
-        setState((s) => {
-          const a = s.activeSession;
-          if (!a || a.inRest) return s;
-          const id = a.order[a.cursor];
-          const positions = completedPositions(a);
-          if (positions.includes(a.cursor)) return s;
-          const loggedSets = [...(a.loggedSets ?? []), { exerciseId: id, ...performance }];
-          return { ...s, activeSession: {
-            ...a, loggedSets, completed: [...a.completed, id],
-            workingPositions: trackWorkingSet(a, performance),
-            completedPositions: [...positions, a.cursor], currentSet: 1,
-          } };
-        }),
+        setState((s) => (s.activeSession ? { ...s, activeSession: completeMoveIn(s.activeSession, performance) } : s)),
       skipCurrentMove: () =>
-        setState((s) => {
-          if (!s.activeSession) return s;
-          const a = s.activeSession;
-          const id = a.order[a.cursor];
-          return { ...s, activeSession: { ...a, skipped: [...a.skipped, id], currentSet: 1 } };
-        }),
+        setState((s) => (s.activeSession ? { ...s, activeSession: skipMoveIn(s.activeSession) } : s)),
+      savedHunterInventory,
+      savedHunterTitles,
+      savedHunterXpRewards,
+      titlesSaved: savedHunterTitles === state.hunterTitles,
+      purchaseHunterItem: id => {
+        const now = new Date().toISOString();
+        setState(current => {
+          const inventory = current.hunterInventory;
+          if (inventory !== savedHunterInventory) return current;
+          const next = purchaseStoreItem(inventory, id, now);
+          return next === inventory ? current : { ...current, hunterInventory: next };
+        });
+      },
+      equipHunterTitle: id => setState(current => {
+        if (current.hunterTitles !== savedHunterTitles) return current;
+        const next = toggleHunterTitle({ hunterTitles: current.hunterTitles, hunterXpRewards: savedHunterXpRewards }, id);
+        return next === current.hunterTitles ? current : { ...current, hunterTitles: next };
+      }),
+      inventorySaved: savedHunterInventory === state.hunterInventory,
+      inventorySaveError: savedHunterInventory === state.hunterInventory && savedHunterTitles === state.hunterTitles ? null : saveError,
+      retryInventorySave: () => setRetrySave(count => count + 1),
+      openHunterChest: id => {
+        const openedAt = new Date().toISOString();
+        setState(current => {
+          const inventory = current.hunterInventory;
+          if (!inventory || inventory !== savedHunterInventory) return current;
+          const next = openInventoryChest(inventory, id, openedAt);
+          return next === inventory ? current : { ...current, hunterInventory: next };
+        });
+      },
+      equipHunterItem: id => setState(current => {
+        const inventory = current.hunterInventory;
+        if (!inventory || inventory !== savedHunterInventory) return current;
+        const next = toggleInventoryItem(inventory, id);
+        return next === inventory ? current : { ...current, hunterInventory: next };
+      }),
       finishMission: () => {
         const finishedAt = new Date();
         const date = workoutDateKey(finishedAt);
         const planDate = finishedAt.toISOString().slice(0, 10);
-        setState((s) => {
-          const a = s.activeSession;
-          if (!a) return s;
-          const activityId = a.activityId ?? `workout:legacy:${a.startedAt}:${a.session.id}`;
-          if (s.workoutHistory.some((workout) => workout.activityId === activityId) ||
-              Object.hasOwn(s.hunterXpRewards ?? {}, activityId)) {
-            return { ...s, activeSession: null };
-          }
-          const allMoves = [...a.session.warmup, ...a.session.main, ...a.session.cooldown];
-          const completedSet = new Set(completedPositions(a));
-          const completedMoves = allMoves.filter((_, index) => completedSet.has(index));
-          const completionPct = allMoves.length ? completedMoves.length / allMoves.length : 0;
-          const partial = completionPct < 0.7;
-          // XP: full for completed; 50% consolation if partial overall (still only on completed moves).
-          let xpEarned = completedMoves.reduce((sum, m) => sum + xpForMove(m), 0);
-          if (partial) xpEarned = Math.round(xpEarned * 0.5);
-          xpEarned = isXpAmount(xpEarned) ? Math.min(xpEarned, workoutXpRemaining(s, date)) : 0;
-          const durationSec = Math.round((finishedAt.getTime() - a.startedAt) / 1000);
-          const patternHits: Record<string, number> = {};
-          for (const m of completedMoves) patternHits[m.pattern] = (patternHits[m.pattern] ?? 0) + 1;
-
-          const summary: SummaryState = {
-            activityId,
-            date,
-            loggedSets: a.loggedSets ?? [],
-            protocolId: a.session.protocolId,
-            protocolName: a.session.protocolName,
-            durationSec,
-            totalMoves: allMoves.length,
-            completedMoves: completedMoves.length,
-            skippedMoves: a.skipped.length,
-            xpEarned,
-            caloriesEst: estimateCalories(durationSec, s.profile?.weight),
-            patternHits,
-            partial,
-          };
-
-          // Quests: only credit the daily workout quest on full sessions.
-          const quests = !partial
-            ? s.quests.map((q) => (q.id === "workout" ? { ...q, done: true } : q))
-            : s.quests;
-
-          // Adaptive boost.
-          const recent = [...s.recentCompletion, completionPct].slice(-3);
-          let boost: -1 | 0 | 1 = s.adaptiveBoost;
-          if (recent.length === 3 && recent.every((p) => p >= 0.9)) boost = 1;
-          else if (recent.slice(-2).every((p) => p <= 0.5)) boost = -1;
-          else if (recent.length >= 2 && recent.slice(-2).every((p) => p >= 0.7)) boost = 0;
-
-          const plan = s.dailyPlan;
-          const workoutMission = plan?.missions.find((m) =>
-            m.kind === "workout" && m.protocolId === summary.protocolId && !m.done,
-          );
-          const dailyPlan = !partial && plan?.date === planDate && workoutMission
-            ? { ...plan, missions: plan.missions.map((m) =>
-                m.id === workoutMission.id ? { ...m, done: true } : m,
-              ) }
-            : plan;
-          const working = new Set(a.workingPositions ?? completedSet);
-          const exercises = partial ? [] : a.session.main.flatMap((move, index) => {
-            const position = index + a.session.warmup.length;
-            if (!completedSet.has(position) || !working.has(position)) return [];
-            const exercise = exerciseById(move.id);
-            return exercise ? [exercise] : [];
-          });
-          const scheduledId = scheduledRoutineId(s, finishedAt);
-          const progressed = creditWorkoutProgress(s, {
-            id: activityId,
-            date,
-            label: summary.protocolName,
-            exercises,
-            scheduled: Boolean(scheduledId && summary.protocolId === `routine-${scheduledId}`),
-          });
-          const credited = awardHunterXp(progressed, {
-            id: activityId, date, label: summary.protocolName,
-            amount: xpEarned, source: "workout",
-          }, finishedAt.toISOString());
-
-          if (credited === progressed) summary.xpEarned = 0;
-
-          return {
-            ...credited,
-            lastMoves: a.order,
-            quests,
-            dailyPlan,
-            adaptiveBoost: boost,
-            recentCompletion: recent,
-            activeSession: null,
-            lastSummary: summary,
-            workoutHistory: [summary, ...s.workoutHistory],
-          };
-        });
+        // Capture samples once so concurrent React renders cannot reroll the outcome.
+        const samples = crypto.getRandomValues(new Uint32Array(2));
+        const rolls = { rarity: samples[0] / 2 ** 32, item: samples[1] / 2 ** 32 };
+        setState((s) => (s.activeSession ? finishWorkoutIn(s, s.activeSession, "activeSession", finishedAt, date, planDate, rolls) : s));
       },
       saveRoutine: (routine) =>
         setState((s) => ({
@@ -592,7 +1082,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setState(initialState);
       },
     };
-  }, [state, hydrated, workoutActivity, syncStudioWorkouts]);
+  }, [state, hydrated, workoutActivity, syncStudioWorkouts, gateNow, savedGate, savedHunterInventory, savedHunterTitles, savedHunterXpRewards, refreshGate, saveError]);
 
   if (readError) return (
     <main className="mx-auto max-w-md p-6" role="alert">

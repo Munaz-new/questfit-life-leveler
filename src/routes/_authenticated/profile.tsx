@@ -1,66 +1,122 @@
-import { selectWorkspace } from "@/lib/leveluplife/workspace";
-import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { MobileFrame, GlassCard, SectionTitle } from "@/components/leveluplife/Shell";
-import { useApp } from "@/lib/leveluplife/store";
-import { Button } from "@/components/ui/button";
-import { LogOut, RefreshCcw, Trophy, Sparkles, Check, Camera, ShieldCheck, Trash2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { lifestyleOptions, goalOptions } from "@/lib/leveluplife/data";
-import { MODE_LIST, getMode } from "@/lib/leveluplife/modes";
-import type { MotivationStyle } from "@/lib/leveluplife/types";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
-  getOnboardingOptIn,
-  setMirrorEnabled,
-  deleteAllMedia,
-} from "@/lib/leveluplife/progressMirror";
+  Activity,
+  Award,
+  BarChart3,
+  Camera,
+  Check,
+  ChevronRight,
+  Database,
+  Dumbbell,
+  Flame,
+  Info,
+  LogIn,
+  LogOut,
+  Pencil,
+  RefreshCcw,
+  ScanLine,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Target,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
-import { BackupRestorePanel } from "@/components/leveluplife/BackupRestorePanel";
+import { HunterProfileCrest, ItemPreview, rarityPalettes } from "@/components/leveluplife/InventoryCosmetics";
+import {
+  formatEquipmentLabels,
+  formatGoalLabels,
+  ProfileEquipmentDialog,
+  ProfileGoalsDialog,
+  ProfileIdentityDialog,
+  ProfileScheduleDialog,
+} from "@/components/leveluplife/ProfileDialogs";
+import { MobileFrame } from "@/components/leveluplife/Shell";
+import { TrainingIcon } from "@/components/leveluplife/TrainingIcon";
+import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
+import { lifestyleOptions, primaryGoalOptions } from "@/lib/leveluplife/data";
+import { inventoryItem } from "@/lib/leveluplife/hunterInventory";
+import { hunterProgress } from "@/lib/leveluplife/hunterRanks";
+import { equippedHunterTitle } from "@/lib/leveluplife/hunterTitles";
+import { getMode, MODE_LIST } from "@/lib/leveluplife/modes";
+import { deleteAllMedia, getOnboardingOptIn } from "@/lib/leveluplife/progressMirror";
+import { useApp } from "@/lib/leveluplife/store";
+import type { FitnessLevel, MotivationStyle } from "@/lib/leveluplife/types";
+import { workoutDateKey } from "@/lib/leveluplife/workoutActivity";
+import { trainingPreferences } from "@/lib/leveluplife/workoutRecommendation";
+import { selectWorkspace } from "@/lib/leveluplife/workspace";
+
+const APP_VERSION_FALLBACK = "1.41";
+
+function detectAppVersion(): string {
+  if (typeof navigator !== "undefined") {
+    const match = navigator.userAgent.match(/QuestFitAndroid\/([0-9.]+)/);
+    if (match?.[1]) return match[1];
+  }
+  return APP_VERSION_FALLBACK;
+}
 
 export const Route = createFileRoute("/_authenticated/profile")({
-  head: () => ({ meta: [{ title: "Profile — LevelUp Life" }] }),
+  head: () => ({ meta: [{ title: "Profile — QuestFit" }] }),
   component: Profile,
 });
 
 function Profile() {
   const navigate = useNavigate();
-  const { state, resetAll, setMotivation, setAppearance } = useApp();
-  const [switching, setSwitching] = useState<MotivationStyle | null>(null);
   const { user } = Route.useRouteContext();
-  const [mirrorEnabled, setMirrorEnabledState] = useState<boolean | null>(null);
+  const {
+    state,
+    resetAll,
+    setProfile,
+    setMotivation,
+    setAppearance,
+    setGateOffers,
+    setExperienceLevel,
+    setTrainingPreferences,
+    workoutActivity,
+    gateSaved,
+    savedHunterInventory,
+    savedHunterTitles,
+  } = useApp();
+
+  const [switching, setSwitching] = useState<MotivationStyle | null>(null);
+  const [mirrorEnabled, setMirrorEnabledState] = useState<boolean>(false);
+  const [editIdentityOpen, setEditIdentityOpen] = useState(false);
+  const [editEquipmentOpen, setEditEquipmentOpen] = useState(false);
+  const [editGoalsOpen, setEditGoalsOpen] = useState(false);
+  const [editScheduleOpen, setEditScheduleOpen] = useState(false);
 
   useEffect(() => {
-    if (!state.onboarded) navigate({ to: "/auth" });
+    if (!state.onboarded) void navigate({ to: "/auth" });
   }, [state.onboarded, navigate]);
 
-  useEffect(() => { setMirrorEnabledState(getOnboardingOptIn() === true); }, []);
-
-  async function toggleMirror() {
-    const next = !mirrorEnabled;
-    try { await setMirrorEnabled(next); }
-    catch { toast.error("Could not update device storage."); return; }
-    setMirrorEnabledState(next);
-    toast.success(next ? "Progress Mirror enabled" : "Progress Mirror disabled");
-  }
-
-  async function wipeMedia() {
-    if (!confirm("Permanently delete ALL your progress photos and measurements? This cannot be undone.")) return;
-    await deleteAllMedia();
-    toast.success("All progress media deleted");
-  }
-
+  useEffect(() => {
+    setMirrorEnabledState(getOnboardingOptIn() === true);
+  }, []);
 
   const p = state.profile;
   if (!p) return null;
 
+  const today = workoutDateKey(workoutActivity.today);
+  const currentPrefs = trainingPreferences(state, today);
   const mode = getMode(p.motivation);
   const lex = mode.lexicon;
-  const lifestyleLabel = lifestyleOptions.find((x) => x.id === p.lifestyle)?.label ?? p.lifestyle;
+  const rankInfo = hunterProgress(state.level);
+  const hunterTitle = equippedHunterTitle({ hunterTitles: savedHunterTitles });
+  const equipped = savedHunterInventory?.equipped;
+  const artifact = equipped?.artifact ? inventoryItem(equipped.artifact) : undefined;
+  const profileTheme = equipped?.["profile-theme"] ? rarityPalettes.legendary : undefined;
+  const completedWorkouts = state.workoutHistory.filter(w => !w.partial && w.completedMoves > 0).length;
+  const experienceLabel = p.level[0].toUpperCase() + p.level.slice(1);
+  const primaryGoalLabel = primaryGoalOptions.find(opt => opt.id === p.primaryGoal)?.label ?? p.primaryGoal;
+  const lifestyleLabel = lifestyleOptions.find(opt => opt.id === p.lifestyle)?.label ?? p.lifestyle;
+  const appVersion = detectAppVersion();
 
   async function signOut() {
     if (!user) {
-      navigate({ to: "/auth" });
+      void navigate({ to: "/auth" });
       return;
     }
     if (!confirm("Sign out and keep this account’s progress on this device?")) return;
@@ -73,187 +129,512 @@ function Profile() {
     window.location.replace("/auth");
   }
 
+  async function wipeMedia() {
+    if (!confirm("Permanently delete ALL your progress photos and measurements? This cannot be undone.")) return;
+    await deleteAllMedia();
+    toast.success("All progress media deleted");
+  }
+
   function pickMode(id: MotivationStyle) {
     if (id === p?.motivation) return;
     setSwitching(id);
-    // Brief delay so the user sees the chip animation before re-theme.
     setTimeout(() => {
       setMotivation(id);
       setSwitching(null);
-    }, 220);
+    }, 180);
   }
 
   return (
     <MobileFrame withNav>
-      <header className="mb-5">
-        <p className="text-xs uppercase tracking-[0.18em] text-muted-foreground">Profile</p>
-        <h1 className="text-2xl font-bold">{p.displayName}</h1>
-        <p className="mt-1 text-xs italic text-muted-foreground">“{mode.identity}”</p>
-      </header>
-
-      <GlassCard glow className="mb-5">
-        <div className="flex items-center gap-4">
-          <div className="relative">
-            <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-primary shadow-glow">
-              <Trophy className="h-7 w-7 text-[var(--primary-foreground)]" />
-            </div>
-            <span className="absolute -bottom-1 -right-1 rounded-full border-2 border-background bg-[var(--rare)] px-1.5 py-0.5 text-[10px] font-bold">
-              {lex.levelShort(state.level)}
-            </span>
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-semibold">{mode.label}</p>
-            <p className="truncate text-xs text-muted-foreground">{lifestyleLabel} · {p.level}</p>
-          </div>
-        </div>
-      </GlassCard>
-
-      <div id="motivation" />
-      <SectionTitle hint="switch anytime">Motivation Mode</SectionTitle>
-      <div className="mb-5 grid grid-cols-2 gap-2.5">
-        {MODE_LIST.map((m) => {
-          const active = p.motivation === m.id;
-          const isLoading = switching === m.id;
-          return (
-            <button
-              key={m.id}
-              onClick={() => pickMode(m.id)}
-              aria-pressed={active}
-              className={`relative overflow-hidden rounded-2xl border p-3 text-left transition ${
-                active ? "bg-primary text-primary-foreground border-transparent" : "glass border-white/10 hover:border-white/20"
-              } ${isLoading ? "opacity-70" : ""}`}
-            >
-              <div className="flex items-center justify-between">
-                <TrainingIcon name={m.id} />
-                {active ? (
-                  <Check className="h-4 w-4 text-primary-foreground" />
-                ) : null}
-              </div>
-              <p className="mt-2 text-sm font-semibold leading-tight">{m.label}</p>
-              <p className={`mt-0.5 text-[10px] leading-snug ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
-                {m.shortTag}
-              </p>
-            </button>
-          );
-        })}
-      </div>
-
-      <SectionTitle>Lifestyle</SectionTitle>
-      <GlassCard className="mb-5 space-y-2">
-        <Row k="Lifestyle" v={lifestyleLabel} />
-        <Row k="Wake / Sleep" v={`${p.wakeTime} → ${p.sleepTime}`} />
-        <Row k="Sitting" v={`${p.sittingHours} h/day`} />
-        <Row k="Energy / Stress" v={`${p.energy}/5 · ${p.stress}/5`} />
-        <Row k="Equipment" v={p.equipment.join(", ")} />
-      </GlassCard>
-
-      <SectionTitle>Goals</SectionTitle>
-      <div className="mb-5 flex flex-wrap gap-2">
-        {p.goals.map((g) => {
-          const label = goalOptions.find((x) => x.id === g)?.label ?? g;
-          return (
-            <span key={g} className="glass rounded-full border border-white/10 px-3 py-1.5 text-xs font-medium">
-              {label}
-            </span>
-          );
-        })}
-      </div>
-
-      <SectionTitle hint="private">Progress Mirror</SectionTitle>
-      <GlassCard className="mb-5 space-y-1">
-        <div className="mb-1 flex items-start gap-2 rounded-xl bg-white/5 px-3 py-2 text-[11px] text-muted-foreground">
-          <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--cyan-glow)]" />
-          Your Mirror photos and measurements stay on this device.
-        </div>
-        <SettingRow
-          icon={<Camera className="h-4 w-4" />}
-          label="Open Progress Mirror"
-          hint="Timeline, photos, measurements"
-          onClick={() => navigate({ to: "/progress-mirror" })}
-        />
-        <button
-          onClick={toggleMirror}
-          className="-mx-1 flex w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition hover:bg-white/5"
+      <div className="space-y-5 pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+        {/* 1. Personal Profile */}
+        <section
+          aria-label="Personal profile"
+          className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-2xs"
+          style={
+            profileTheme
+              ? { backgroundColor: profileTheme.background, color: profileTheme.foreground }
+              : undefined
+          }
         >
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-[var(--cyan-glow)]">
-            <Sparkles className="h-4 w-4" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3.5">
+              <div className="relative shrink-0">
+                <HunterProfileCrest inventory={savedHunterInventory} />
+                <span className="absolute -bottom-1 -right-1 rounded-full border-2 border-card bg-primary px-1.5 py-0.5 text-[10px] font-bold text-primary-foreground">
+                  {lex.levelShort(state.level)}
+                </span>
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <h1 className="truncate text-xl font-bold tracking-tight">{p.displayName}</h1>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      profileTheme
+                        ? "border border-current/25"
+                        : "border border-border bg-secondary text-secondary-foreground"
+                    }`}
+                  >
+                    {user ? "Signed in" : "Guest"}
+                  </span>
+                </div>
+                <p className={`text-xs font-medium leading-snug ${profileTheme ? "opacity-90" : "text-muted-foreground"}`}>
+                  {mode.label} · {experienceLabel} fitness
+                </p>
+                <p className={`text-[11px] leading-snug ${profileTheme ? "opacity-80" : "text-muted-foreground"}`}>
+                  {p.motivation === "hunter"
+                    ? `Hunter Rank ${rankInfo.rank} · Lv. ${state.level}`
+                    : `${lex.level} · Lv. ${state.level}`}
+                </p>
+                {hunterTitle && (
+                  <p className="inline-flex items-center gap-1 pt-0.5 text-xs font-semibold">
+                    {equipped?.["title-decoration"] && <Sparkles size={12} aria-hidden="true" />}
+                    <span>{hunterTitle.name}</span>
+                  </p>
+                )}
+              </div>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-label="Edit Profile"
+              onClick={() => setEditIdentityOpen(true)}
+              className="min-h-10 shrink-0 rounded-full px-3 text-xs font-semibold text-foreground hover:bg-secondary hover:text-secondary-foreground"
+            >
+              <Pencil size={13} aria-hidden="true" className="mr-1" />
+              Edit
+            </Button>
           </div>
-          <div className="flex-1">
-            <p className="text-sm font-medium">Enable Progress Mirror</p>
-            <p className="text-xs text-muted-foreground">
-              {mirrorEnabled ? "Enabled on this device" : "Disabled"}
-            </p>
+
+          {artifact && (
+            <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-border/70 bg-secondary/45 px-3 py-2 text-card-foreground">
+              <ItemPreview item={artifact} />
+              <div className="min-w-0 text-xs">
+                <p className="text-[11px] text-muted-foreground">Equipped artifact</p>
+                <p className="truncate font-semibold">{artifact.name}</p>
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* 2. Fitness Overview */}
+        <section aria-label="Fitness overview" className="grid grid-cols-3 gap-2">
+          <div className="rounded-2xl border border-border bg-card px-2.5 py-3 text-center text-card-foreground">
+            <div className="inline-flex items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground">
+              <Flame size={12} aria-hidden="true" className="text-amber-500 shrink-0" />
+              <span>Streak</span>
+            </div>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">{workoutActivity.streak}d</p>
           </div>
-          <span
-            className={`relative h-6 w-11 rounded-full transition ${mirrorEnabled ? "bg-gradient-primary" : "bg-white/10"}`}
-          >
-            <span
-              className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${mirrorEnabled ? "left-[1.375rem]" : "left-0.5"}`}
+          <div className="rounded-2xl border border-border bg-card px-2.5 py-3 text-center text-card-foreground">
+            <div className="inline-flex items-center justify-center gap-1 text-[11px] font-medium text-muted-foreground">
+              <Activity size={12} aria-hidden="true" className="text-primary shrink-0" />
+              <span>Workouts</span>
+            </div>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">{completedWorkouts}</p>
+          </div>
+          <div className="rounded-2xl border border-border bg-card px-2.5 py-3 text-center text-card-foreground">
+            <p className="truncate text-[11px] font-medium text-muted-foreground">{lex.xp}</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums">{state.xp}</p>
+          </div>
+        </section>
+
+        {/* 3. Featured AI Vision Coach */}
+        <section
+          aria-label="AI Vision Coach"
+          className="rounded-2xl border border-primary/25 bg-card p-4 text-card-foreground shadow-2xs space-y-3"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                <ScanLine size={19} aria-hidden="true" />
+              </span>
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-bold tracking-tight">AI Vision Coach</h2>
+                  <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[10px] font-semibold text-secondary-foreground">
+                    Beta
+                  </span>
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Camera-based exercise tracking and posture cues powered locally on your device. Camera stays off until you start.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 pt-0.5">
+            <Button
+              type="button"
+              onClick={() => void navigate({ to: "/ai-training" })}
+              className="min-h-11 flex-1 rounded-full text-sm font-semibold"
+            >
+              <Camera size={15} aria-hidden="true" className="mr-1.5" />
+              Start AI Training
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void navigate({ to: "/hunter-workout", search: { screen: "vision" } })}
+              className="min-h-11 rounded-full px-3.5 text-xs font-semibold text-foreground hover:bg-secondary hover:text-secondary-foreground"
+            >
+              Camera posture check
+            </Button>
+          </div>
+        </section>
+
+        {/* 4. Compact Motivation Mode Selector (3 x 2) */}
+        <section id="motivation" aria-label="Motivation Mode" className="space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="text-base font-bold tracking-tight">Motivation Mode</h2>
+            <span className="text-xs text-muted-foreground">Switch anytime</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {MODE_LIST.map(m => {
+              const active = p.motivation === m.id;
+              const compactName = m.label.replace(/\s+Mode$/i, "");
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => pickMode(m.id)}
+                  aria-pressed={active}
+                  className={`relative flex min-h-[72px] flex-col justify-between rounded-2xl border p-2.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring ${
+                    active
+                      ? "border-primary bg-primary/10 text-foreground"
+                      : "border-border bg-card text-card-foreground hover:bg-secondary/60"
+                  } ${switching === m.id ? "opacity-70" : ""}`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className={active ? "text-primary" : "text-muted-foreground"}>
+                      <TrainingIcon name={m.id} />
+                    </span>
+                    {active && <Check size={14} aria-hidden="true" className="text-primary shrink-0" />}
+                  </div>
+                  <div className="min-w-0 pt-1">
+                    <p className="truncate text-xs font-semibold leading-tight">{compactName}</p>
+                    <p className="truncate text-[10px] text-muted-foreground">{m.shortTag}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 5. Training Preferences */}
+        <section aria-label="Training Preferences" className="space-y-2">
+          <h2 className="text-base font-bold tracking-tight">Training Preferences</h2>
+          <div className="divide-y divide-border rounded-2xl border border-border bg-card text-card-foreground">
+            <label className="flex min-h-12 items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+              <span className="min-w-0">
+                <strong className="block font-medium">Fitness experience</strong>
+                <span className="block text-xs text-muted-foreground">Sets exercise difficulty independently of rank</span>
+              </span>
+              <select
+                aria-label="Fitness experience"
+                className="quest-select shrink-0 capitalize"
+                value={p.level}
+                onChange={event => setExperienceLevel(event.target.value as FitnessLevel)}
+              >
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+              </select>
+            </label>
+
+            <PreferenceRow
+              icon={<Target size={16} aria-hidden="true" />}
+              label="Training goals"
+              value={`${primaryGoalLabel} · ${formatGoalLabels(p.goals)}`}
+              onClick={() => setEditGoalsOpen(true)}
             />
-          </span>
-        </button>
-        {(
-          <SettingRow
-            icon={<Trash2 className="h-4 w-4" />}
-            label="Delete all my media"
-            hint="Permanently remove photos & measurements"
-            onClick={wipeMedia}
-          />
-        )}
-      </GlassCard>
 
+            <PreferenceRow
+              icon={<Dumbbell size={16} aria-hidden="true" />}
+              label="Equipment"
+              value={formatEquipmentLabels(p.equipment)}
+              onClick={() => setEditEquipmentOpen(true)}
+            />
 
-      <SectionTitle>Appearance</SectionTitle>
-      <GlassCard className="mb-5">
-        <label className="flex flex-wrap items-center justify-between gap-3">
-          Color theme
-          <select className="quest-select"
-            value={state.appearance ?? "light"}
-            onChange={e => setAppearance(e.target.value === "apple-light" ? "apple-light" : e.target.value === "gruvbox" ? "gruvbox" : e.target.value === "light" ? "light" : "default")}>
-            <option value="apple-light">Apple Light</option>
-            <option value="light">QuestFit Light</option>
-            <option value="gruvbox">Gruvbox Dark</option>
-            <option value="default">System Default</option>
-          </select>
-        </label>
-      </GlassCard>
-      <SectionTitle>Settings</SectionTitle>
-      <GlassCard className="mb-5 space-y-1">
-        <SettingRow icon={<Sparkles className="h-4 w-4" />} label="Recalibrate system" hint="Re-run onboarding" onClick={() => navigate({ to: "/onboarding" })} />
-        <SettingRow icon={<RefreshCcw className="h-4 w-4" />} label="Reset all progress" onClick={() => { if (confirm("Wipe all local progress?")) resetAll(); }} />
-      </GlassCard>
-      <BackupRestorePanel scope={user?.id ?? "guest"} />
+            <PreferenceRow
+              icon={<SlidersHorizontal size={16} aria-hidden="true" />}
+              label="Schedule & recovery"
+              value={`${lifestyleLabel} · ${p.wakeTime}–${p.sleepTime} · ${currentPrefs.durationMin}m`}
+              onClick={() => setEditScheduleOpen(true)}
+            />
 
-      <Button onClick={signOut} variant="outline" className="glass h-12 w-full rounded-2xl border-white/10">
-        <LogOut className="mr-2 h-4 w-4" /> {user ? "Sign out" : "Sign in"}
-      </Button>
-      <details className="mt-5 text-sm text-muted-foreground">
-        <summary className="cursor-pointer">About &amp; licenses</summary>
-        <p className="mt-2">Based on GymMane by InlitX</p>
-        <a href="/gymmane/CREDITS.md" className="mt-1 inline-block underline">
-          Artwork credits and license terms
-        </a>
-      </details>
+            <div className="flex min-h-12 items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+              <div className="min-w-0">
+                <p className="font-medium">Hunter’s Gate offers</p>
+                <p className="text-xs text-muted-foreground">Show special quests on Training dashboard</p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={state.hunterGate?.enabled ?? true}
+                aria-label="Hunter's Gate offers"
+                disabled={!state.hunterGate || !gateSaved}
+                onClick={() => setGateOffers(!(state.hunterGate?.enabled ?? true))}
+                className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50 ${
+                  (state.hunterGate?.enabled ?? true)
+                    ? "border-primary bg-primary"
+                    : "border-border bg-secondary"
+                }`}
+              >
+                <span
+                  className={`inline-block size-5 rounded-full bg-background shadow-xs transition-transform ${
+                    (state.hunterGate?.enabled ?? true) ? "translate-x-6" : "translate-x-1"
+                  }`}
+                />
+              </button>
+            </div>
+
+            <NavRow
+              icon={<Sparkles size={16} aria-hidden="true" />}
+              label="Recalibrate system"
+              hint="Re-run guided onboarding setup"
+              onClick={() => void navigate({ to: "/onboarding" })}
+            />
+          </div>
+        </section>
+
+        {/* 6. Personal Progress */}
+        <section aria-label="Personal Progress" className="space-y-2">
+          <h2 className="text-base font-bold tracking-tight">Personal Progress</h2>
+          <div className="divide-y divide-border rounded-2xl border border-border bg-card text-card-foreground">
+            <NavRow
+              icon={<Camera size={16} aria-hidden="true" />}
+              label="Progress Mirror"
+              hint={mirrorEnabled ? "Private on-device photos & timeline · Enabled" : "Private on-device photos & timeline"}
+              onClick={() => void navigate({ to: "/progress-mirror" })}
+            />
+            <NavRow
+              icon={<Award size={16} aria-hidden="true" />}
+              label="Achievements"
+              hint="Milestones and consistency badges"
+              onClick={() => void navigate({ to: "/progress-mirror", search: { tab: "achievements" } })}
+            />
+            <NavRow
+              icon={<BarChart3 size={16} aria-hidden="true" />}
+              label="Progress Hub"
+              hint="Stats, Skills, Hunter Inventory & Titles"
+              onClick={() => void navigate({ to: "/progress" })}
+            />
+          </div>
+        </section>
+
+        {/* 7. Appearance */}
+        <section aria-label="Appearance" className="space-y-2">
+          <h2 className="text-base font-bold tracking-tight">Appearance</h2>
+          <div className="rounded-2xl border border-border bg-card px-3.5 py-2.5 text-card-foreground">
+            <label className="flex min-h-11 items-center justify-between gap-3 text-sm">
+              <span className="min-w-0">
+                <strong className="block font-medium">Color theme</strong>
+                <span className="block text-xs text-muted-foreground">Applied across all QuestFit screens</span>
+              </span>
+              <select
+                aria-label="Color theme"
+                className="quest-select shrink-0"
+                value={state.appearance ?? "light"}
+                onChange={e =>
+                  setAppearance(
+                    e.target.value === "apple-light"
+                      ? "apple-light"
+                      : e.target.value === "gruvbox"
+                        ? "gruvbox"
+                        : e.target.value === "light"
+                          ? "light"
+                          : "default",
+                  )
+                }
+              >
+                <option value="apple-light">Apple Light</option>
+                <option value="light">QuestFit Light</option>
+                <option value="gruvbox">Gruvbox Dark</option>
+                <option value="default">System Default</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        {/* 8. Account & Data */}
+        <section aria-label="Account and Data" className="space-y-2">
+          <h2 className="text-base font-bold tracking-tight">Account &amp; Data</h2>
+          <div className="divide-y divide-border rounded-2xl border border-border bg-card text-card-foreground">
+            <div className="flex min-h-12 items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+              <div className="min-w-0">
+                <p className="font-medium">{user ? "Signed-in account" : "Guest profile"}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {user?.email ?? "Saved locally on this device"}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={signOut}
+                className="min-h-10 shrink-0 rounded-full px-3 text-xs font-semibold text-foreground hover:bg-secondary hover:text-secondary-foreground"
+              >
+                {user ? <LogOut size={13} aria-hidden="true" className="mr-1.5" /> : <LogIn size={13} aria-hidden="true" className="mr-1.5" />}
+                {user ? "Sign out" : "Sign in"}
+              </Button>
+            </div>
+
+            <NavRow
+              icon={<Database size={16} aria-hidden="true" />}
+              label="Backup & Restore"
+              hint="Export .qfit archive, Drive file picker, encrypted restore"
+              onClick={() => void navigate({ to: "/backup" })}
+            />
+
+            <div className="flex items-start gap-3 px-3.5 py-2.5 text-xs text-muted-foreground">
+              <ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0 text-primary" />
+              <p>
+                AI camera tracking and optional voice coaching run strictly on-device using offline models and system voices. Microphone audio is never requested and video frames are never uploaded or stored.
+              </p>
+            </div>
+          </div>
+
+          <div className="divide-y divide-border rounded-2xl border border-border bg-card text-card-foreground">
+            <NavRow
+              icon={<Trash2 size={16} aria-hidden="true" />}
+              label="Delete Progress Mirror media"
+              hint="Permanently remove local photos and measurements"
+              onClick={wipeMedia}
+            />
+            <NavRow
+              icon={<RefreshCcw size={16} aria-hidden="true" />}
+              label="Reset all progress"
+              hint="Wipe local workouts, XP, and quests on this device"
+              onClick={() => {
+                if (confirm("Wipe all local progress?")) resetAll();
+              }}
+            />
+          </div>
+        </section>
+
+        {/* 9. About QuestFit */}
+        <section
+          aria-label="About QuestFit"
+          className="rounded-2xl border border-border bg-card p-3.5 text-xs text-muted-foreground space-y-2"
+        >
+          <div className="flex items-center justify-between gap-2 text-foreground">
+            <span className="inline-flex items-center gap-1.5 font-semibold">
+              <Info size={14} aria-hidden="true" className="text-primary" />
+              About QuestFit
+            </span>
+            <span className="rounded-full border border-border bg-secondary px-2 py-0.5 text-[11px] font-semibold tabular-nums text-secondary-foreground">
+              v{appVersion}
+            </span>
+          </div>
+          <p>
+            Offline-first training companion. Artwork base by GymMane (InlitX); on-device pose tracking powered by MediaPipe Pose Landmarker (Apache-2.0).
+          </p>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-0.5 font-medium text-foreground">
+            <a href="/gymmane/CREDITS.md" className="underline underline-offset-4">
+              Artwork credits &amp; licenses
+            </a>
+            <a href="/vision/LICENSE.txt" className="underline underline-offset-4">
+              MediaPipe license (Apache-2.0)
+            </a>
+            <a href="/fonts/LICENSES.txt" className="underline underline-offset-4">
+              Font licenses (SIL OFL 1.1)
+            </a>
+            <Link to="/backup" className="underline underline-offset-4">
+              Offline backup options
+            </Link>
+          </div>
+        </section>
+      </div>
+
+      <ProfileIdentityDialog
+        open={editIdentityOpen}
+        onOpenChange={setEditIdentityOpen}
+        profile={p}
+        onSave={setProfile}
+      />
+      <ProfileEquipmentDialog
+        open={editEquipmentOpen}
+        onOpenChange={setEditEquipmentOpen}
+        equipment={p.equipment}
+        onSave={equipment => setProfile({ ...p, equipment })}
+      />
+      <ProfileGoalsDialog
+        open={editGoalsOpen}
+        onOpenChange={setEditGoalsOpen}
+        profile={p}
+        onSave={setProfile}
+      />
+      <ProfileScheduleDialog
+        open={editScheduleOpen}
+        onOpenChange={setEditScheduleOpen}
+        profile={p}
+        preferences={currentPrefs}
+        onSave={(nextProfile, nextPrefs) => {
+          setProfile(nextProfile);
+          setTrainingPreferences({ ...nextPrefs, updatedOn: today });
+        }}
+      />
     </MobileFrame>
   );
 }
 
-function Row({ k, v }: { k: string; v: string }) {
+function PreferenceRow({
+  icon,
+  label,
+  value,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  onClick: () => void;
+}) {
   return (
-    <div className="flex items-center justify-between text-sm">
-      <span className="text-muted-foreground">{k}</span>
-      <span className="font-medium">{v}</span>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-12 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span className="flex shrink-0 items-center gap-2.5 text-sm font-medium text-foreground">
+        <span className="text-primary">{icon}</span>
+        {label}
+      </span>
+      <span className="flex min-w-0 items-center gap-1.5 text-right text-xs text-muted-foreground">
+        <span className="break-words line-clamp-2">{value}</span>
+        <ChevronRight size={15} aria-hidden="true" className="shrink-0" />
+      </span>
+    </button>
   );
 }
-function SettingRow({ icon, label, hint, onClick }: { icon: React.ReactNode; label: string; hint?: string; onClick?: () => void }) {
+
+function NavRow({
+  icon,
+  label,
+  hint,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  hint?: string;
+  onClick: () => void;
+}) {
   return (
-    <button onClick={onClick} className="-mx-1 flex w-full items-center gap-3 rounded-xl px-1 py-2 text-left transition hover:bg-white/5">
-      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/5 text-[var(--cyan-glow)]">{icon}</div>
-      <div className="flex-1">
-        <p className="text-sm font-medium">{label}</p>
-        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
-      </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-12 w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-secondary/60 focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span className="flex min-w-0 items-center gap-3">
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary text-primary">
+          {icon}
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium text-foreground">{label}</span>
+          {hint && <span className="block truncate text-xs text-muted-foreground">{hint}</span>}
+        </span>
+      </span>
+      <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-muted-foreground" />
     </button>
   );
 }

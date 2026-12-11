@@ -1,3 +1,5 @@
+import { useLocation } from "@tanstack/react-router";
+import { clearedGateForWorkout } from "@/lib/leveluplife/hunterGateRewards";
 import { HunterRankEmblem } from "./HunterRankEmblem";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useApp } from "@/lib/leveluplife/store";
@@ -5,7 +7,13 @@ import { modeFor } from "@/lib/leveluplife/modes";
 
 export function HunterPromotionCelebration() {
   const { hydrated, state, acknowledgeHunterPromotion } = useApp();
-  const promotion = hydrated && state.onboarded && modeFor(state.profile).id === "hunter"
+  const pathname = useLocation({ select: location => location.pathname });
+  const path = pathname.replace(/\/$/, "");
+  const finishingQuest = path === "/workout/summary" ||
+    (path === "/workout/play" && !state.activeSession) ||
+    (path === "/hunter-workout" && !state.hunterSession);
+  const showingQuestClear = finishingQuest && Boolean(clearedGateForWorkout(state, state.lastSummary?.activityId));
+  const promotion = !showingQuestClear && hydrated && state.onboarded && modeFor(state.profile).id === "hunter"
     ? state.hunterPromotions?.find(record => !record.celebratedAt)
     : undefined;
 

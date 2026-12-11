@@ -3,10 +3,19 @@ package app.questfit.mobile;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.speech.tts.Voice;
 import android.webkit.*;
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -48,6 +57,139 @@ public final class QuestFitActivity extends Activity {
     }
 
     private ValueCallback<Uri[]> pendingFile;
+    private static final int REQUEST_CAMERA_PERMISSION = 4;
+    private PermissionRequest pendingCameraPermission;
+
+    private TextToSpeech nativeTts;
+    private boolean nativeTtsInitStarted;
+    private boolean nativeTtsReady;
+    private boolean nativeTtsOfflineReady;
+    private String nativeTtsVoiceName = "";
+    private String nativeTtsReason = "Preparing offline device voice...";
+    private AudioManager audioManager;
+    private AudioFocusRequest speechFocusRequest;
+    private final AudioManager.OnAudioFocusChangeListener speechFocusListener = focusChange -> {
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            stopNativeSpeech();
+        }
+    };
+
+    private static String jsonEscape(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ").replace("\r", " ");
+    }
+
+    private void ensureNativeTts() {
+        if (nativeTtsInitStarted || isFinishing() || isDestroyed()) return;
+        nativeTtsInitStarted = true;
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+        nativeTts = new TextToSpeech(getApplicationContext(), status -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || nativeTts == null) return;
+            if (status != TextToSpeech.SUCCESS) {
+                nativeTtsReady = false;
+                nativeTtsOfflineReady = false;
+                nativeTtsReason = "Offline speech engine is unavailable on this device.";
+                return;
+            }
+            nativeTtsReady = true;
+            Voice pickedOffline = null;
+            boolean sawAnyVoice = false;
+            try {
+                java.util.Set<Voice> voices = nativeTts.getVoices();
+                if (voices != null && !voices.isEmpty()) {
+                    sawAnyVoice = true;
+                    java.util.Locale def = java.util.Locale.getDefault();
+                    for (Voice v : voices) {
+                        if (v == null || v.isNetworkConnectionRequired()) continue;
+                        if (pickedOffline == null) pickedOffline = v;
+                        java.util.Locale vl = v.getLocale();
+                        if (vl != null && vl.getLanguage().equalsIgnoreCase(def.getLanguage())) {
+                            pickedOffline = v;
+                            if (vl.getCountry().equalsIgnoreCase(def.getCountry())) break;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {}
+
+            if (pickedOffline != null) {
+                try { nativeTts.setVoice(pickedOffline); } catch (Throwable ignored) {}
+                nativeTtsOfflineReady = true;
+                nativeTtsVoiceName = pickedOffline.getName() != null ? pickedOffline.getName() : "Android offline voice";
+                nativeTtsReason = "Android offline Text-to-Speech ready.";
+            } else if (!sawAnyVoice) {
+                int res = nativeTts.setLanguage(java.util.Locale.getDefault());
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    res = nativeTts.setLanguage(java.util.Locale.US);
+                }
+                nativeTtsOfflineReady = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED;
+                nativeTtsVoiceName = nativeTtsOfflineReady ? "Android default offline voice" : "";
+                nativeTtsReason = nativeTtsOfflineReady
+                    ? "Android offline Text-to-Speech ready."
+                    : "Install an offline English TTS voice in Android Settings to use voice coaching.";
+            } else {
+                // Device returned only network-dependent voices; do not silently speak over network.
+                nativeTtsOfflineReady = false;
+                nativeTtsVoiceName = "";
+                nativeTtsReason = "Only network voices are listed. Install an offline voice in Android TTS settings.";
+            }
+
+            nativeTts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String utteranceId) {}
+                @Override public void onDone(String utteranceId) { finishSpeechUtterance(utteranceId); }
+                @Override public void onError(String utteranceId) { finishSpeechUtterance(utteranceId); }
+                @Override public void onStop(String utteranceId, boolean interrupted) { finishSpeechUtterance(utteranceId); }
+            });
+        }));
+    }
+
+    private void finishSpeechUtterance(String utteranceId) {
+        runOnUiThread(() -> {
+            abandonSpeechAudioFocus();
+            if (page != null && !isFinishing() && !isDestroyed() && trustedPage()) {
+                String safeId = utteranceId == null ? "" : utteranceId.replaceAll("[^A-Za-z0-9._-]", "");
+                page.evaluateJavascript("window.dispatchEvent(new CustomEvent('questfit-speech-done',{detail:{id:'" + safeId + "'}}))", null);
+            }
+        });
+    }
+
+    private void requestSpeechAudioFocus() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (speechFocusRequest == null) {
+                    AudioAttributes attrs = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build();
+                    speechFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                        .setAudioAttributes(attrs)
+                        .setOnAudioFocusChangeListener(speechFocusListener)
+                        .build();
+                }
+                audioManager.requestAudioFocus(speechFocusRequest);
+            } else {
+                audioManager.requestAudioFocus(speechFocusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void abandonSpeechAudioFocus() {
+        if (audioManager == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && speechFocusRequest != null) {
+                audioManager.abandonAudioFocusRequest(speechFocusRequest);
+            } else {
+                audioManager.abandonAudioFocus(speechFocusListener);
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private void stopNativeSpeech() {
+        if (nativeTts != null) {
+            try { nativeTts.stop(); } catch (Throwable ignored) {}
+        }
+        abandonSpeechAudioFocus();
+    }
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -61,11 +203,61 @@ public final class QuestFitActivity extends Activity {
                 });
             }
         }, "QuestFitAppearance");
+        page.addJavascriptInterface(new Object() {
+            @JavascriptInterface public String getStatusJson() {
+                final String[] result = new String[]{
+                    "{\"available\":false,\"voiceName\":\"\",\"reason\":\"Initializing offline voice...\"}"
+                };
+                final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                runOnUiThread(() -> {
+                    try {
+                        if (!isFinishing() && !isDestroyed() && trustedPage()) {
+                            ensureNativeTts();
+                            boolean avail = nativeTtsReady && nativeTtsOfflineReady;
+                            result[0] = "{\"available\":" + avail
+                                + ",\"voiceName\":\"" + jsonEscape(nativeTtsVoiceName)
+                                + "\",\"reason\":\"" + jsonEscape(nativeTtsReason) + "\"}";
+                        } else {
+                            result[0] = "{\"available\":false,\"voiceName\":\"\",\"reason\":\"Untrusted page.\"}";
+                        }
+                    } finally {
+                        latch.countDown();
+                    }
+                });
+                try { latch.await(300, java.util.concurrent.TimeUnit.MILLISECONDS); } catch (InterruptedException ignored) {}
+                return result[0];
+            }
+
+            @JavascriptInterface public void speak(String text, float rate, float volume, String utteranceId) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || !trustedPage()) return;
+                    ensureNativeTts();
+                    if (!nativeTtsReady || !nativeTtsOfflineReady || nativeTts == null || text == null || text.trim().isEmpty()) {
+                        finishSpeechUtterance(utteranceId);
+                        return;
+                    }
+                    String trimmed = text.length() > 280 ? text.substring(0, 280) : text;
+                    float safeRate = Math.max(0.75f, Math.min(1.35f, rate));
+                    float safeVol = Math.max(0.1f, Math.min(1.0f, volume));
+                    Bundle params = new Bundle();
+                    params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, safeVol);
+                    requestSpeechAudioFocus();
+                    nativeTts.setSpeechRate(safeRate);
+                    nativeTts.speak(trimmed, TextToSpeech.QUEUE_FLUSH, params, utteranceId == null ? "qf-tts" : utteranceId);
+                });
+            }
+
+            @JavascriptInterface public void stop() {
+                runOnUiThread(() -> {
+                    if (!isDestroyed() && trustedPage()) stopNativeSpeech();
+                });
+            }
+        }, "QuestFitSpeech");
         page.setBackgroundColor(0xff0a101b);
         setContentView(page);
         WebSettings settings = page.getSettings();
         settings.setJavaScriptEnabled(true);
-        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.31");
+        settings.setUserAgentString(settings.getUserAgentString() + " QuestFitAndroid/1.41");
         settings.setDomStorageEnabled(true);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
@@ -88,15 +280,19 @@ public final class QuestFitActivity extends Activity {
                     else if ("/auth".equals(path) || "/auth/".equals(path)) path = "/auth.html";
                     else path = "/app.html";
                 } else if (!(path.startsWith("/assets/") || path.startsWith("/gymmane/") || path.startsWith("/gym-client/") ||
-                    path.equals("/manifest.webmanifest") || path.equals("/icon-192.png") || path.equals("/icon-512.png"))) {
+                    path.startsWith("/vision/") || path.startsWith("/fonts/") || path.equals("/manifest.webmanifest") ||
+                    path.equals("/icon-192.png") || path.equals("/icon-512.png"))) {
                     return null;
                 }
                 String type = URLConnection.guessContentTypeFromName(path);
                 if (path.endsWith(".wasm")) type = "application/wasm";
+                if (path.endsWith(".task")) type = "application/octet-stream";
+                if (path.endsWith(".woff2")) type = "font/woff2";
+                if (path.endsWith(".woff")) type = "font/woff";
                 if (path.endsWith(".js") || path.endsWith(".mjs")) type = "application/javascript";
                 if (path.endsWith(".css")) type = "text/css";
                 if (path.endsWith(".svg")) type = "image/svg+xml";
-                if (path.endsWith(".md")) type = "text/plain";
+                if (path.endsWith(".md") || path.endsWith(".txt")) type = "text/plain";
                 if (path.endsWith(".webmanifest")) type = "application/manifest+json";
                 if (path.endsWith(".webp")) type = "image/webp";
                 try {
@@ -171,6 +367,41 @@ public final class QuestFitActivity extends Activity {
             }
         });
         page.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed() || !trustedPage()) {
+                        request.deny();
+                        return;
+                    }
+                    Uri origin = request.getOrigin();
+                    if (origin == null || !"https".equals(origin.getScheme()) || !HOST.equals(origin.getAuthority())) {
+                        request.deny();
+                        return;
+                    }
+                    boolean wantsVideo = false;
+                    for (String resource : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                            wantsVideo = true;
+                            break;
+                        }
+                    }
+                    // Grant only video capture on trusted QuestFit pages; never request or grant microphone audio.
+                    if (!wantsVideo) {
+                        request.deny();
+                        return;
+                    }
+                    if (checkSelfPermission(android.Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                    } else {
+                        if (pendingCameraPermission != null) pendingCameraPermission.deny();
+                        pendingCameraPermission = request;
+                        requestPermissions(new String[]{android.Manifest.permission.CAMERA}, REQUEST_CAMERA_PERMISSION);
+                    }
+                });
+            }
+            @Override public void onPermissionRequestCanceled(PermissionRequest request) {
+                if (pendingCameraPermission == request) pendingCameraPermission = null;
+            }
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
                 if (!trustedPage()) { callback.onReceiveValue(null); return true; }
                 if (pendingFile != null) pendingFile.onReceiveValue(null);
@@ -215,7 +446,7 @@ public final class QuestFitActivity extends Activity {
     }
 
     private static boolean packagedRoute(String path) {
-        return path != null && ("/".equals(path) || path.matches("/(auth|home|profile|onboarding|progress(-mirror)?|daily-coaching|body|nutrition|journal|history|quests|gym-studio|workout(/(play|tools|summary|routines))?|exercises(/[a-zA-Z0-9_-]+)?)/?"));
+        return path != null && ("/".equals(path) || path.matches("/(auth|home|profile|backup|ai-training|onboarding|progress(-mirror)?|daily-coaching|body|nutrition|journal|history|quests|gym-studio|hunter-(workout|boss)(/.*)?|workout(/(play|tools|summary|routines))?|exercises(/[a-zA-Z0-9_-]+)?)/?"));
     }
 
     private boolean trustedPage() {
@@ -437,6 +668,45 @@ public final class QuestFitActivity extends Activity {
             pendingFile.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             pendingFile = null;
         }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_CAMERA_PERMISSION && pendingCameraPermission != null) {
+            PermissionRequest req = pendingCameraPermission;
+            pendingCameraPermission = null;
+            boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (granted && !isFinishing() && !isDestroyed() && trustedPage()) {
+                req.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            } else {
+                req.deny();
+            }
+        }
+    }
+
+    @Override protected void onPause() {
+        super.onPause();
+        stopNativeSpeech();
+        if (pendingCameraPermission != null) {
+            pendingCameraPermission.deny();
+            pendingCameraPermission = null;
+        }
+        if (page != null && trustedPage()) {
+            page.evaluateJavascript("window.dispatchEvent(new Event('questfit-app-background'))", null);
+        }
+    }
+
+    @Override protected void onDestroy() {
+        stopNativeSpeech();
+        if (nativeTts != null) {
+            try { nativeTts.shutdown(); } catch (Throwable ignored) {}
+            nativeTts = null;
+        }
+        if (pendingCameraPermission != null) {
+            pendingCameraPermission.deny();
+            pendingCameraPermission = null;
+        }
+        super.onDestroy();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {

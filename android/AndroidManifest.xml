@@ -1,6 +1,8 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.questfit.mobile" android:versionCode="33" android:versionName="1.31">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.questfit.mobile" android:versionCode="43" android:versionName="1.41">
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application android:label="QuestFit" android:icon="@drawable/questfit" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name=".QuestFitActivity" android:launchMode="singleTask" android:exported="true" android:windowSoftInputMode="adjustResize">
             <intent-filter>

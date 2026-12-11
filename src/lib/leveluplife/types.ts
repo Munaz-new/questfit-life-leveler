@@ -121,6 +121,7 @@ export interface WorkoutSet {
 export type SetPerformance = Omit<WorkoutSet, "exerciseId">;
 
 export interface ActiveSessionState {
+  hunterGate?: import("./hunterGate").GateWorkout;
   activityId?: string;
   loggedSets?: WorkoutSet[];
   startedAt: number;
@@ -143,6 +144,13 @@ export interface ActiveSessionState {
   forceProtocol?: string;
   /** Snapshot of the built session so we don't rebuild on every render. */
   session: import("./engine/builder").Session;
+}
+
+export type HunterInstructor = "anime" | "human";
+
+export interface HunterSessionState extends ActiveSessionState {
+  hunterGate: import("./hunterGate").GateWorkout;
+  experience: FitnessLevel;
 }
 
 export interface SummaryState {
@@ -181,19 +189,21 @@ export interface TrainingPreferences {
 }
 
 export interface AppState {
+  hunterTitles?: import("./hunterTitles").HunterTitles;
+  hunterInventory?: import("./hunterInventory").HunterInventory;
+  hunterGate?: import("./hunterGate").HunterGate;
+  hunterSession?: HunterSessionState | null;
+  hunterBoss?: import("./hunterBoss").HunterBossProgress;
+  bossSession?: import("./hunterBoss").HunterBossSessionState | null;
+  hunterInstructor?: HunterInstructor;
+  voiceCoach?: import("./visionVoiceCoach").VoiceCoachPreferences;
   appearance?: "default" | "gruvbox" | "light" | "apple-light";
   onboarded: boolean;
   profile: UserProfile | null;
   level: number;
   xp: number;
   hunterXpModel?: "ascension" | "legacy-current";
-  hunterXpRewards?: Record<string, {
-    id: string;
-    date: string;
-    label: string;
-    amount: number;
-    source: "workout" | "studio" | "mission" | "quest";
-  }>;
+  hunterXpRewards?: Record<string, import("./hunterXp").HunterXpReward>;
   hunterPromotions?: import("./hunterRanks").HunterPromotion[];
   streak: number;
   quests: Quest[];

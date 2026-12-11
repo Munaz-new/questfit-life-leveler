@@ -1,6 +1,6 @@
 import { muscleLabel } from "@/lib/leveluplife/exercises/muscleLabel";
 import { SET_KINDS, type SetPerformance } from "@/lib/leveluplife/types";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate, Link } from "@tanstack/react-router";
 import { useApp } from "@/lib/leveluplife/store";
 import { parseTarget } from "@/lib/leveluplife/engine/xp";
@@ -8,7 +8,19 @@ import { modeFor } from "@/lib/leveluplife/modes";
 import { missionCopyFor } from "@/lib/leveluplife/missionCopy";
 import { isLoadedSet, liftHistory } from "@/lib/leveluplife/exercises/liftHistory";
 import { exerciseById } from "@/lib/leveluplife/exercises/library";
+import { movementKindForExercise } from "@/lib/leveluplife/visionMotion";
+import {
+  DEFAULT_VOICE_COACH_PREFS,
+  type createVoiceCoachController,
+  type VoiceCoachPreferences,
+} from "@/lib/leveluplife/visionVoiceCoach";
 import { ExerciseArt } from "@/components/leveluplife/exercises/ExerciseArt";
+import {
+  markWorkoutCompleteForSpeech,
+  useVoiceCoachSession,
+  VoiceCoachHeaderControls,
+  VoiceCoachSettingsPanel,
+} from "@/components/leveluplife/hunter/VoiceCoachControls";
 import { GymBodyMap, gymMuscleGroups } from "@/components/leveluplife/GymBodyMap";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,12 +32,18 @@ import {
   Info,
   Check,
   BookOpen,
+  Camera,
 } from "lucide-react";
+
+const WorkoutVisionGuide = lazy(() =>
+  import("@/components/leveluplife/hunter/WorkoutVisionGuide").then(mod => ({ default: mod.WorkoutVisionGuide })),
+);
 
 export function MissionPlayer() {
   const navigate = useNavigate();
   const {
     state,
+    setVoiceCoach,
     completeCurrentMove,
     skipCurrentMove,
     bumpSet,
@@ -39,11 +57,27 @@ export function MissionPlayer() {
   const a = state.activeSession;
   const mode = modeFor(state.profile);
   const copy = missionCopyFor(mode.id);
+  const voicePrefs = state.voiceCoach ?? DEFAULT_VOICE_COACH_PREFS;
+
+  const fallbackAllMoves = a ? [...a.session.warmup, ...a.session.main, ...a.session.cooldown] : [];
+  const activeMoveForCtx = a ? fallbackAllMoves[a.cursor] : undefined;
+  const voiceContextKey = a
+    ? a.inRest
+      ? `mission-rest:${a.cursor}`
+      : `mission-move:${a.cursor}:${activeMoveForCtx?.id ?? "move"}:${a.currentSet}`
+    : "mission-idle";
+  const voiceController = useVoiceCoachSession(voicePrefs, mode.id, voiceContextKey);
 
   // Bail if nothing in progress.
   useEffect(() => {
     if (!a && !finishing.current) navigate({ to: "/workout" });
   }, [a, navigate]);
+
+  useEffect(() => {
+    if (a && !a.inRest && a.currentSet === 1 && voicePrefs.enabled && activeMoveForCtx) {
+      voiceController.announcePrep(activeMoveForCtx.name, activeMoveForCtx.reps);
+    }
+  }, [a?.inRest, a?.currentSet, a?.cursor, activeMoveForCtx, voicePrefs.enabled, voiceController, a]);
 
   if (!a) return null;
 
@@ -59,6 +93,8 @@ export function MissionPlayer() {
 
   function finish() {
     finishing.current = true;
+    voiceController.stopAll();
+    if (a?.activityId) markWorkoutCompleteForSpeech(a.activityId);
     finishMission();
     navigate({ to: "/workout/summary" });
   }
@@ -82,8 +118,17 @@ export function MissionPlayer() {
         total={allMoves.length}
         warmupEnd={a.session.warmup.length}
         mainEnd={a.session.warmup.length + a.session.main.length}
-        onQuit={() => navigate({ to: "/home" })}
+        onQuit={() => {
+          voiceController.stopAll();
+          navigate({ to: "/home" });
+        }}
       />
+
+      {a.hunterGate && (
+        <p className="mb-3 rounded-xl bg-secondary px-3 py-2 text-xs text-secondary-foreground">
+          <strong>Hunter’s Gate</strong> · {a.session.protocolName} · Complete all main exercises to clear this stage.
+        </p>
+      )}
 
       {!a.inRest && !isLast && <label className="mb-3 flex min-h-11 items-center gap-2 text-sm">
         <input type="checkbox" checked={useRestTimer} onChange={e => setUseRestTimer(e.target.checked)} />
@@ -93,6 +138,9 @@ export function MissionPlayer() {
         <RestScreen
           restSec={Math.max(15, move.rest || 30)}
           next={allMoves[Math.min(allMoves.length - 1, a.cursor + 1)]}
+          voicePrefs={voicePrefs}
+          onVoicePrefsChange={setVoiceCoach}
+          voiceController={voiceController}
           onDone={() => exitRest()}
         />
       ) : (
@@ -101,12 +149,20 @@ export function MissionPlayer() {
           move={move}
           block={block}
           set={a.currentSet}
+          voicePrefs={voicePrefs}
+          onVoicePrefsChange={setVoiceCoach}
+          voiceController={voiceController}
           onCompleteAllSets={(performance) => {
+            if (!isLast) voiceController.announceSetComplete(a.currentSet);
             completeCurrentMove(performance);
             onAdvance();
           }}
-          onLogSet={bumpSet}
+          onLogSet={(performance) => {
+            voiceController.announceSetComplete(a.currentSet);
+            bumpSet(performance);
+          }}
           onSkip={() => {
+            voiceController.stopAll();
             skipCurrentMove();
             onAdvance();
           }}
@@ -178,6 +234,9 @@ function ExerciseScreen({
   move,
   block,
   set,
+  voicePrefs,
+  onVoicePrefsChange,
+  voiceController,
   onCompleteAllSets,
   onLogSet,
   onSkip,
@@ -187,6 +246,9 @@ function ExerciseScreen({
   move: import("@/lib/leveluplife/engine/patterns").Move;
   block: string;
   set: number;
+  voicePrefs: VoiceCoachPreferences;
+  onVoicePrefsChange: (next: VoiceCoachPreferences) => void;
+  voiceController: ReturnType<typeof createVoiceCoachController>;
   onCompleteAllSets: (performance?: SetPerformance) => void;
   onLogSet: (performance?: SetPerformance) => void;
   onSkip: () => void;
@@ -196,7 +258,12 @@ function ExerciseScreen({
 }) {
   const target = parseTarget(move.reps);
   const ex = exerciseById(move.id);
+  const visionKind = movementKindForExercise(move.id, move.pattern);
   const [eduOpen, setEduOpen] = useState(false);
+  const [showVision, setShowVision] = useState(false);
+  const [voiceSettingsOpen, setVoiceSettingsOpen] = useState(false);
+  const [syncedVision, setSyncedVision] = useState<{ setNum: number; value: number; seq: number } | null>(null);
+  const syncSeqRef = useRef(0);
   const { state } = useApp();
   const lastLoaded = target.kind === "reps"
     ? liftHistory(state.workoutHistory, move.id).flatMap(({ sets }) => sets).find(isLoadedSet)
@@ -213,11 +280,63 @@ function ExerciseScreen({
       </div>
 
       {ex && <div className="player-demo"><ExerciseArt exercise={ex} /></div>}
+
+      {showVision && visionKind !== "manual" ? (
+        <div className="mb-4">
+          <Suspense fallback={<p className="rounded-2xl border border-border bg-card p-3 text-xs text-muted-foreground">Preparing optional AI camera coach…</p>}>
+            <WorkoutVisionGuide
+              exerciseId={move.id}
+              exerciseName={move.name}
+              pattern={move.pattern}
+              currentSet={set}
+              targetReps={target.kind === "reps" ? Math.max(1, parseInt(target.perSet, 10) || 1) : undefined}
+              voicePrefs={voicePrefs}
+              onVoicePrefsChange={onVoicePrefsChange}
+              voiceController={voiceController}
+              onSyncReps={target.kind === "reps" ? reps => {
+                syncSeqRef.current += 1;
+                setSyncedVision({ setNum: set, value: Math.min(200, Math.max(0, reps)), seq: syncSeqRef.current });
+              } : undefined}
+              onClose={() => setShowVision(false)}
+            />
+          </Suspense>
+        </div>
+      ) : (
+        <div className="mb-4 space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {visionKind !== "manual" ? (
+              <button
+                type="button"
+                onClick={() => setShowVision(true)}
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl border border-border bg-card px-3 text-xs font-semibold text-foreground hover:bg-secondary focus-visible:outline-2 focus-visible:outline-ring"
+              >
+                <Camera size={14} aria-hidden="true" className="text-primary shrink-0" />
+                <span>Optional AI camera &amp; form guide</span>
+              </button>
+            ) : (
+              <div className="flex min-h-11 flex-1 items-center rounded-2xl border border-border bg-card px-3 text-xs text-muted-foreground">
+                Manual tracking for this exercise
+              </div>
+            )}
+            <VoiceCoachHeaderControls
+              prefs={voicePrefs}
+              onChange={onVoicePrefsChange}
+              settingsOpen={voiceSettingsOpen}
+              onToggleSettings={() => setVoiceSettingsOpen(o => !o)}
+            />
+          </div>
+          {voiceSettingsOpen && (
+            <VoiceCoachSettingsPanel prefs={voicePrefs} onChange={onVoicePrefsChange} />
+          )}
+        </div>
+      )}
+
       {target.kind === "reps" && (
         <RepsBlock
           sets={target.sets}
           perSet={target.perSet}
           currentSet={set}
+          syncedVision={syncedVision?.setNum === set ? syncedVision : undefined}
           previous={lastLoaded}
           onLogSet={onLogSet}
           onComplete={onCompleteAllSets}
@@ -324,6 +443,7 @@ function RepsBlock({
   sets,
   perSet,
   currentSet,
+  syncedVision,
   previous,
   onLogSet,
   onComplete,
@@ -331,6 +451,7 @@ function RepsBlock({
   sets: number;
   perSet: string;
   currentSet: number;
+  syncedVision?: { setNum: number; value: number; seq: number };
   previous?: { reps: number; weightKg: number };
   onLogSet: (performance?: SetPerformance) => void;
   onComplete: (performance?: SetPerformance) => void;
@@ -341,6 +462,17 @@ function RepsBlock({
   const [scale, setScale] = useState<"RPE" | "RIR">("RPE");
   const [rpe, setRpe] = useState<number | undefined>();
   const [note, setNote] = useState("");
+
+  useEffect(() => {
+    setEnteredReps("");
+  }, [currentSet]);
+
+  useEffect(() => {
+    if (syncedVision) {
+      setEnteredReps(syncedVision.value > 0 ? String(syncedVision.value) : "");
+    }
+  }, [syncedVision]);
+
   const reps = Number(enteredReps);
   const weightKg = Number(enteredWeight);
   const validReps = enteredReps === "" || (Number.isInteger(reps) && reps > 0 && reps <= 1000);
@@ -542,21 +674,38 @@ function TimedBlock({
 function RestScreen({
   restSec,
   next,
+  voicePrefs,
+  onVoicePrefsChange,
+  voiceController,
   onDone,
 }: {
   restSec: number;
   next: import("@/lib/leveluplife/engine/patterns").Move;
+  voicePrefs: VoiceCoachPreferences;
+  onVoicePrefsChange: (next: VoiceCoachPreferences) => void;
+  voiceController: ReturnType<typeof createVoiceCoachController>;
   onDone: () => void;
 }) {
   const [remaining, setRemaining] = useState(restSec);
+  const [voiceSettingsOpen, setVoiceSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    if (voicePrefs.enabled) {
+      voiceController.announceRest(restSec, next.name);
+    }
+  }, [restSec, next.name, voicePrefs.enabled, voiceController]);
+
   useEffect(() => {
     if (remaining <= 0) {
       onDone();
       return;
     }
+    if (voicePrefs.enabled && (remaining === 10 || remaining === 30)) {
+      voiceController.announceRestCountdown(remaining, next.name);
+    }
     const t = setTimeout(() => setRemaining((r) => r - 1), 1000);
     return () => clearTimeout(t);
-  }, [remaining, onDone]);
+  }, [remaining, onDone, next.name, voicePrefs.enabled, voiceController]);
 
   return (
     <div className="flex flex-1 flex-col">
@@ -570,10 +719,23 @@ function RestScreen({
           {remaining}s
         </p>
       </div>
-      <div className="glass rounded-[var(--radius)] p-4">
-        <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Up next</p>
-        <p className="mt-1 text-lg font-semibold">{next.name}</p>
-        <p className="text-xs text-muted-foreground">{next.reps}</p>
+      <div className="glass rounded-[var(--radius)] p-4 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Up next</p>
+            <p className="mt-1 text-lg font-semibold">{next.name}</p>
+            <p className="text-xs text-muted-foreground">{next.reps}</p>
+          </div>
+          <VoiceCoachHeaderControls
+            prefs={voicePrefs}
+            onChange={onVoicePrefsChange}
+            settingsOpen={voiceSettingsOpen}
+            onToggleSettings={() => setVoiceSettingsOpen(o => !o)}
+          />
+        </div>
+        {voiceSettingsOpen && (
+          <VoiceCoachSettingsPanel prefs={voicePrefs} onChange={onVoicePrefsChange} />
+        )}
       </div>
       <div className="mt-auto grid grid-cols-2 gap-3 pt-4">
         <Button
@@ -584,7 +746,10 @@ function RestScreen({
           <Plus className="mr-1 h-4 w-4" /> 15s
         </Button>
         <Button
-          onClick={onDone}
+          onClick={() => {
+            voiceController.stopAll();
+            onDone();
+          }}
           className="h-12 rounded-2xl bg-gradient-primary font-semibold text-[var(--primary-foreground)] shadow-glow"
         >
           Skip rest <ChevronRight className="ml-1 h-4 w-4" />

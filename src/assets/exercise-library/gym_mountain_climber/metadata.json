@@ -1,0 +1,42 @@
+{
+  "exerciseId": "gym-mountain-climber",
+  "source": "free-exercise-db",
+  "license": "Unlicense",
+  "notes": "Mountain_Climbers (yuhonas/free-exercise-db)",
+  "updatedAt": "2026-12-10T16:11:50.489Z",
+  "assets": {
+    "thumbnail": {
+      "url": "gym_mountain_climber/thumbnail.webp",
+      "format": "webp",
+      "source": "free-exercise-db",
+      "license": "Unlicense",
+      "version": "1",
+      "updatedAt": "2026-12-10T16:11:50.489Z",
+      "bytes": 5410
+    },
+    "shared": [
+      {
+        "url": "gym_mountain_climber/step-0.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 17060,
+        "step": "start",
+        "stepLabel": "Start Position"
+      },
+      {
+        "url": "gym_mountain_climber/step-1.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 16454,
+        "step": "end",
+        "stepLabel": "End Position"
+      }
+    ]
+  }
+}

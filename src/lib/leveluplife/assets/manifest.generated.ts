@@ -44,6 +44,30 @@ export const ASSET_MANIFEST: Record<string, ExerciseAssets> = {
       }
     ]
   },
+  "core-birddog": {
+    "thumbnail": {
+      "url": "core_birddog/thumbnail.webp",
+      "format": "webp",
+      "source": "wikimedia-commons",
+      "license": "CC BY 2.0",
+      "version": "1",
+      "updatedAt": "2026-12-10T16:11:50.489Z",
+      "bytes": 13804
+    },
+    "shared": [
+      {
+        "url": "core_birddog/step-0.webp",
+        "format": "webp",
+        "source": "wikimedia-commons",
+        "license": "CC BY 2.0",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 58532,
+        "step": "demo",
+        "stepLabel": "Demonstration"
+      }
+    ]
+  },
   "core-deadbug": {
     "thumbnail": {
       "url": "core_deadbug/thumbnail.webp",
@@ -144,6 +168,76 @@ export const ASSET_MANIFEST: Record<string, ExerciseAssets> = {
         "version": "1",
         "updatedAt": "2026-06-22T16:37:04.398Z",
         "bytes": 22590,
+        "step": "end",
+        "stepLabel": "End Position"
+      }
+    ]
+  },
+  "gym-mountain-climber": {
+    "thumbnail": {
+      "url": "gym_mountain_climber/thumbnail.webp",
+      "format": "webp",
+      "source": "free-exercise-db",
+      "license": "Unlicense",
+      "version": "1",
+      "updatedAt": "2026-12-10T16:11:50.489Z",
+      "bytes": 5410
+    },
+    "shared": [
+      {
+        "url": "gym_mountain_climber/step-0.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 17060,
+        "step": "start",
+        "stepLabel": "Start Position"
+      },
+      {
+        "url": "gym_mountain_climber/step-1.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 16454,
+        "step": "end",
+        "stepLabel": "End Position"
+      }
+    ]
+  },
+  "gym-outdoor-run": {
+    "thumbnail": {
+      "url": "gym_outdoor_run/thumbnail.webp",
+      "format": "webp",
+      "source": "free-exercise-db",
+      "license": "Unlicense",
+      "version": "1",
+      "updatedAt": "2026-12-10T16:11:50.489Z",
+      "bytes": 11866
+    },
+    "shared": [
+      {
+        "url": "gym_outdoor_run/step-0.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 62214,
+        "step": "start",
+        "stepLabel": "Start Position"
+      },
+      {
+        "url": "gym_outdoor_run/step-1.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-12-10T16:11:50.489Z",
+        "bytes": 78694,
         "step": "end",
         "stepLabel": "End Position"
       }
@@ -673,6 +767,76 @@ export const ASSET_MANIFEST: Record<string, ExerciseAssets> = {
         "stepLabel": "End Position"
       }
     ]
+  },
+  "pull-towel-row": {
+    "male": [
+      {
+        "url": "pull_towel_row/male/step-0.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-08-08T11:14:40.705Z",
+        "bytes": 33924,
+        "step": "start",
+        "stepLabel": "Start Position"
+      },
+      {
+        "url": "pull_towel_row/male/step-1.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-08-08T11:14:40.705Z",
+        "bytes": 36056,
+        "step": "end",
+        "stepLabel": "End Position"
+      }
+    ],
+    "maleTier": {
+      "thumbnail": {
+        "url": "pull_towel_row/male/thumbnail.webp",
+        "format": "webp",
+        "source": "free-exercise-db",
+        "license": "Unlicense",
+        "version": "1",
+        "updatedAt": "2026-08-08T11:14:40.705Z",
+        "bytes": 9172
+      },
+      "gallery": [
+        {
+          "url": "pull_towel_row/male/step-0.webp",
+          "format": "webp",
+          "source": "free-exercise-db",
+          "license": "Unlicense",
+          "version": "1",
+          "updatedAt": "2026-08-08T11:14:40.705Z",
+          "bytes": 33924,
+          "step": "start",
+          "stepLabel": "Start Position"
+        },
+        {
+          "url": "pull_towel_row/male/step-1.webp",
+          "format": "webp",
+          "source": "free-exercise-db",
+          "license": "Unlicense",
+          "version": "1",
+          "updatedAt": "2026-08-08T11:14:40.705Z",
+          "bytes": 36056,
+          "step": "end",
+          "stepLabel": "End Position"
+        }
+      ]
+    },
+    "thumbnail": {
+      "url": "pull_towel_row/male/thumbnail.webp",
+      "format": "webp",
+      "source": "free-exercise-db",
+      "license": "Unlicense",
+      "version": "1",
+      "updatedAt": "2026-08-08T11:14:40.705Z",
+      "bytes": 9172
+    }
   },
   "push-bw": {
     "thumbnail": {
@@ -1292,78 +1456,8 @@ export const ASSET_MANIFEST: Record<string, ExerciseAssets> = {
         "stepLabel": "End Position"
       }
     ]
-  },
-  "pull-towel-row": {
-    "male": [
-      {
-        "url": "pull_towel_row/male/step-0.webp",
-        "format": "webp",
-        "source": "free-exercise-db",
-        "license": "Unlicense",
-        "version": "1",
-        "updatedAt": "2026-08-08T11:14:40.705Z",
-        "bytes": 33924,
-        "step": "start",
-        "stepLabel": "Start Position"
-      },
-      {
-        "url": "pull_towel_row/male/step-1.webp",
-        "format": "webp",
-        "source": "free-exercise-db",
-        "license": "Unlicense",
-        "version": "1",
-        "updatedAt": "2026-08-08T11:14:40.705Z",
-        "bytes": 36056,
-        "step": "end",
-        "stepLabel": "End Position"
-      }
-    ],
-    "maleTier": {
-      "thumbnail": {
-        "url": "pull_towel_row/male/thumbnail.webp",
-        "format": "webp",
-        "source": "free-exercise-db",
-        "license": "Unlicense",
-        "version": "1",
-        "updatedAt": "2026-08-08T11:14:40.705Z",
-        "bytes": 9172
-      },
-      "gallery": [
-        {
-          "url": "pull_towel_row/male/step-0.webp",
-          "format": "webp",
-          "source": "free-exercise-db",
-          "license": "Unlicense",
-          "version": "1",
-          "updatedAt": "2026-08-08T11:14:40.705Z",
-          "bytes": 33924,
-          "step": "start",
-          "stepLabel": "Start Position"
-        },
-        {
-          "url": "pull_towel_row/male/step-1.webp",
-          "format": "webp",
-          "source": "free-exercise-db",
-          "license": "Unlicense",
-          "version": "1",
-          "updatedAt": "2026-08-08T11:14:40.705Z",
-          "bytes": 36056,
-          "step": "end",
-          "stepLabel": "End Position"
-        }
-      ]
-    },
-    "thumbnail": {
-      "url": "pull_towel_row/male/thumbnail.webp",
-      "format": "webp",
-      "source": "free-exercise-db",
-      "license": "Unlicense",
-      "version": "1",
-      "updatedAt": "2026-08-08T11:14:40.705Z",
-      "bytes": 9172
-    }
   }
 };
 
 /** When the manifest was last regenerated (ISO). */
-export const ASSET_MANIFEST_GENERATED_AT = "2026-08-08T11:14:41.463Z";
+export const ASSET_MANIFEST_GENERATED_AT = "2026-12-10T16:11:50.489Z";
