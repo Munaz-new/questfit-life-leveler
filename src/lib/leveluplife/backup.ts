@@ -18,7 +18,7 @@ const decoder = new TextDecoder("utf-8", { fatal: true });
 
 const appKeys = [
   "appearance", "onboarded", "profile", "level", "xp", "hunterXpModel", "hunterXpRewards",
-  "hunterPromotions", "hunterGate", "hunterSession", "hunterBoss", "bossSession", "hunterInstructor", "voiceCoach", "hunterInventory", "hunterTitles", "streak", "quests", "stats", "skills", "progressionRewards",
+  "hunterPromotions", "hunterGate", "hunterSession", "hunterBoss", "bossSession", "pausedBossSessions", "hunterInstructor", "voiceCoach", "hunterInventory", "hunterTitles", "streak", "quests", "stats", "skills", "progressionRewards",
   "checkin", "sittingHoursToday", "lastSessionDate", "lastMoves", "activeSession",
   "lastSummary", "workoutHistory", "routines", "favoriteExerciseIds", "gymSchedule", "trainingPreferences",
   "workoutScheduleHistory", "journalNotes", "muscleTargets", "journalEntries",

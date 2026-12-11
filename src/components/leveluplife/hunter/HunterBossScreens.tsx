@@ -17,7 +17,7 @@ import type { SetPerformance } from "@/lib/leveluplife/types";
 import { DEFAULT_VOICE_COACH_PREFS } from "@/lib/leveluplife/visionVoiceCoach";
 import { HunterInstructorToggle } from "./HunterExerciseDemo";
 import { HunterExerciseStage, HunterRestScreen } from "./HunterWorkoutScreens";
-import { StoneGolemArena } from "./StoneGolemArena";
+import { HunterBossArena } from "./StoneGolemArena";
 import { markWorkoutCompleteForSpeech, useVoiceCoachSession } from "./VoiceCoachControls";
 
 const BLOCK_LABEL = { warmup: "Warm-up", main: "Main fight", cooldown: "Recovery" } as const;
@@ -55,7 +55,9 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
   const boss = bossById(bossId) ?? bossById("stone_golem")!;
   const instructor = state.hunterInstructor ?? "human";
   const voicePrefs = state.voiceCoach ?? DEFAULT_VOICE_COACH_PREFS;
-  const activeSession = state.bossSession?.bossBattle.bossId === boss.id ? state.bossSession : null;
+  const activeSession = state.bossSession?.bossBattle.bossId === boss.id
+    ? state.bossSession
+    : state.pausedBossSessions?.[boss.id] ?? null;
   const record = state.hunterBoss?.battles[boss.id];
   const defeatedCount = state.hunterBoss?.defeatedCounts[boss.id] ?? 0;
 
@@ -156,7 +158,8 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
           <span className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-500">Victory</span>
         </header>
 
-        <StoneGolemArena
+        <HunterBossArena
+          bossId={boss.id}
           bossName={boss.name}
           tierLabel={boss.tierLabel}
           currentHp={0}
@@ -164,7 +167,7 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
           completedSets={record.completedSets}
           totalSets={record.totalSets}
           animState="defeat"
-          feedbackText="Stone Golem defeated!"
+          feedbackText={`${boss.name} defeated!`}
         />
 
         <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
@@ -196,8 +199,9 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
     );
   }
 
-  // Briefing / Paused screen when no active live session or currently paused
-  if (!activeSession || !record || record.battleId !== activeSession.bossBattle.battleId || record.status === "paused") {
+  // Briefing / Paused screen when no live session, paused session, or stashed paused battle
+  if (!activeSession || !record || record.battleId !== activeSession.bossBattle.battleId ||
+      record.status === "paused" || state.bossSession?.bossBattle.bossId !== boss.id) {
     const isPaused = Boolean(
       activeSession && record && record.battleId === activeSession.bossBattle.battleId && record.status === "paused",
     );
@@ -223,7 +227,8 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
           <HunterInstructorToggle value={instructor} onChange={setHunterInstructor} />
         </header>
 
-        <StoneGolemArena
+        <HunterBossArena
+          bossId={boss.id}
           bossName={boss.name}
           tierLabel={boss.tierLabel}
           currentHp={displayHp}
@@ -280,7 +285,7 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
               type="button"
               className="min-h-12 w-full rounded-full font-semibold"
               onClick={() => {
-                if (isPaused) resumeBossBattle();
+                if (isPaused) resumeBossBattle(boss.id);
                 else startBossBattle(boss.id);
               }}
             >
@@ -308,7 +313,7 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
   const isLast = activeSession.cursor >= allMoves.length - 1;
   const block = BLOCK_LABEL[phaseAt(activeSession.session, activeSession.cursor)];
   const nextMove = allMoves[activeSession.cursor + 1];
-  const effect = combatEffectForExercise(move.id, move.pattern);
+  const effect = combatEffectForExercise(move.id, move.pattern, boss.id);
   const parsed = parseTarget(move.reps);
   const moveSets = parsed.kind === "reps" ? Math.max(1, parsed.sets) : Math.max(1, parsed.sets ?? 1);
   const stepDmg = damageForBossStep(
@@ -345,8 +350,16 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
         enterBossRest();
         restWindupTimerRef.current = window.setTimeout(() => {
           restWindupTimerRef.current = null;
-          triggerAnimationWindow("attack", `${boss.name} winds up! Recover cleanly`, undefined, "prep");
-        }, 1250);
+          if (boss.id === "shadow_wolf") {
+            triggerAnimationWindow("lunge", `${boss.name} lunges forward! Recover cleanly`, undefined, "attack");
+            restWindupTimerRef.current = window.setTimeout(() => {
+              restWindupTimerRef.current = null;
+              triggerAnimationWindow("attack", `${boss.name} claw slash! Hold form next set`, undefined, "prep");
+            }, 950);
+          } else {
+            triggerAnimationWindow("attack", `${boss.name} winds up! Recover cleanly`, undefined, "prep");
+          }
+        }, 1200);
       } else {
         enterBossRest();
         exitBossRest();
@@ -384,7 +397,8 @@ export function HunterBossScreens({ bossId = "stone_golem" }: { bossId?: BossId 
         <HunterInstructorToggle value={instructor} onChange={setHunterInstructor} />
       </div>
 
-      <StoneGolemArena
+      <HunterBossArena
+        bossId={boss.id}
         bossName={boss.name}
         tierLabel={boss.tierLabel}
         currentHp={record.currentHp}

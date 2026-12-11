@@ -195,6 +195,7 @@ export interface AppState {
   hunterSession?: HunterSessionState | null;
   hunterBoss?: import("./hunterBoss").HunterBossProgress;
   bossSession?: import("./hunterBoss").HunterBossSessionState | null;
+  pausedBossSessions?: Partial<Record<import("./hunterBoss").BossId, import("./hunterBoss").HunterBossSessionState>>;
   hunterInstructor?: HunterInstructor;
   voiceCoach?: import("./visionVoiceCoach").VoiceCoachPreferences;
   appearance?: "default" | "gruvbox" | "light" | "apple-light";

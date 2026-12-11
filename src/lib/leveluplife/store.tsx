@@ -365,7 +365,7 @@ interface Ctx {
   finishHunterSession: () => void;
   startBossBattle: (bossId: BossId) => void;
   pauseBossBattle: () => void;
-  resumeBossBattle: () => void;
+  resumeBossBattle: (bossId?: BossId) => void;
   abandonBossBattle: (bossId: BossId) => void;
   completeBossMove: (performance?: SetPerformance) => void;
   skipBossMove: () => void;
@@ -495,11 +495,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem(workspaceKey(STORAGE_KEY));
       if (raw !== null) {
         const stored = readSavedState(raw);
+        const restoredPausedBoss: AppState["pausedBossSessions"] = stored.pausedBossSessions
+          ? Object.fromEntries(
+              Object.entries(stored.pausedBossSessions)
+                .map(([k, sess]) => [k, restoreActiveSession(sess)])
+                .filter((pair): pair is [BossId, HunterBossSessionState] => Boolean(pair[1])),
+            )
+          : undefined;
         const restored = restoreProgressionClaims({
           ...stored,
           activeSession: restoreActiveSession(stored.activeSession),
           hunterSession: restoreActiveSession(stored.hunterSession),
           bossSession: restoreActiveSession(stored.bossSession),
+          pausedBossSessions: restoredPausedBoss,
         });
         const repairSamples = crypto.getRandomValues(new Uint32Array(2));
         const repaired = repairMissingGateRewards(restored, {
@@ -803,20 +811,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const activityId = `workout:${crypto.randomUUID()}`;
         setState(current => {
           const progress = current.hunterBoss ?? createInitialBossProgress();
-          const existing = progress.battles[bossId];
-          if (current.bossSession?.bossBattle.bossId === bossId &&
-              existing && existing.battleId === current.bossSession.bossBattle.battleId &&
-              (existing.status === "active" || existing.status === "paused")) {
-            return existing.status === "paused"
-              ? {
-                ...current,
-                hunterBoss: {
-                  ...progress,
-                  battles: { ...progress.battles, [bossId]: { ...existing, status: "active", updatedAt: now } },
-                },
-              }
-              : current;
+          const battles = { ...progress.battles };
+          const pausedMap = { ...(current.pausedBossSessions ?? {}) };
+
+          // Stash another ongoing boss session safely instead of overwriting it.
+          const currentBossSession = current.bossSession;
+          if (currentBossSession && currentBossSession.bossBattle.bossId !== bossId) {
+            const prevBossId = currentBossSession.bossBattle.bossId;
+            const prevRec = battles[prevBossId];
+            if (prevRec && prevRec.battleId === currentBossSession.bossBattle.battleId &&
+                (prevRec.status === "active" || prevRec.status === "paused")) {
+              pausedMap[prevBossId] = currentBossSession;
+              battles[prevBossId] = { ...prevRec, status: "paused", updatedAt: now };
+            }
           }
+
+          const existing = battles[bossId];
+          const savedOtherSession = currentBossSession?.bossBattle.bossId === bossId
+            ? currentBossSession
+            : pausedMap[bossId];
+          if (savedOtherSession && existing && existing.battleId === savedOtherSession.bossBattle.battleId &&
+              (existing.status === "active" || existing.status === "paused")) {
+            delete pausedMap[bossId];
+            battles[bossId] = existing.status === "paused" ? { ...existing, status: "active", updatedAt: now } : existing;
+            return {
+              ...current,
+              bossSession: savedOtherSession,
+              pausedBossSessions: Object.keys(pausedMap).length ? pausedMap : undefined,
+              hunterBoss: { ...progress, battles },
+            };
+          }
+
+          delete pausedMap[bossId];
           const plan = buildBossEncounterPlan(bossId, current);
           const session: HunterBossSessionState = {
             ...createActiveSession(plan.session, activityId, now),
@@ -836,12 +862,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
             startedAt: now,
             updatedAt: now,
           };
+          battles[bossId] = record;
           return {
             ...current,
             bossSession: session,
+            pausedBossSessions: Object.keys(pausedMap).length ? pausedMap : undefined,
             hunterBoss: {
               ...progress,
-              battles: { ...progress.battles, [bossId]: record },
+              battles,
             },
           };
         });
@@ -866,23 +894,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
           };
         });
       },
-      resumeBossBattle: () => {
+      resumeBossBattle: (targetBossId) => {
         const now = Date.now();
         setState(current => {
-          const bossSession = current.bossSession;
           const progress = current.hunterBoss;
-          if (!bossSession || !progress) return current;
-          const bossId = bossSession.bossBattle.bossId;
-          const record = progress.battles[bossId];
-          if (!record || record.battleId !== bossSession.bossBattle.battleId || record.status !== "paused") {
+          if (!progress) return current;
+          const bossId = targetBossId ?? current.bossSession?.bossBattle.bossId;
+          if (!bossId) return current;
+          const battles = { ...progress.battles };
+          const pausedMap = { ...(current.pausedBossSessions ?? {}) };
+
+          const candidate = current.bossSession?.bossBattle.bossId === bossId
+            ? current.bossSession
+            : pausedMap[bossId];
+          const record = battles[bossId];
+          if (!candidate || !record || record.battleId !== candidate.bossBattle.battleId ||
+              (record.status !== "paused" && record.status !== "active")) {
             return current;
           }
+
+          if (current.bossSession && current.bossSession.bossBattle.bossId !== bossId) {
+            const prevBossId = current.bossSession.bossBattle.bossId;
+            const prevRec = battles[prevBossId];
+            if (prevRec && prevRec.battleId === current.bossSession.bossBattle.battleId &&
+                (prevRec.status === "active" || prevRec.status === "paused")) {
+              pausedMap[prevBossId] = current.bossSession;
+              battles[prevBossId] = { ...prevRec, status: "paused", updatedAt: now };
+            }
+          }
+
+          delete pausedMap[bossId];
+          battles[bossId] = { ...record, status: "active", updatedAt: now };
           return {
             ...current,
-            hunterBoss: {
-              ...progress,
-              battles: { ...progress.battles, [bossId]: { ...record, status: "active", updatedAt: now } },
-            },
+            bossSession: candidate,
+            pausedBossSessions: Object.keys(pausedMap).length ? pausedMap : undefined,
+            hunterBoss: { ...progress, battles },
           };
         });
       },
@@ -892,12 +939,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
           const progress = current.hunterBoss ?? createInitialBossProgress();
           const record = progress.battles[bossId];
           const clearedSession = current.bossSession?.bossBattle.bossId === bossId ? null : current.bossSession;
+          const pausedMap = { ...(current.pausedBossSessions ?? {}) };
+          const hadPaused = Object.hasOwn(pausedMap, bossId);
+          delete pausedMap[bossId];
+          const nextPaused = Object.keys(pausedMap).length ? pausedMap : undefined;
+
           if (!record || record.status === "completed" || record.status === "abandoned") {
-            return clearedSession === current.bossSession ? current : { ...current, bossSession: clearedSession };
+            return clearedSession === current.bossSession && !hadPaused
+              ? current
+              : { ...current, bossSession: clearedSession, pausedBossSessions: nextPaused };
           }
           return {
             ...current,
             bossSession: clearedSession,
+            pausedBossSessions: nextPaused,
             hunterBoss: {
               ...progress,
               battles: { ...progress.battles, [bossId]: { ...record, status: "abandoned", updatedAt: now } },

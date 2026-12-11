@@ -117,6 +117,13 @@ export function validateSavedState(value: unknown): asserts value is Partial<App
   if (value.activeSession != null) validateSessionObject(value.activeSession, "active session", "normal");
   if (value.hunterSession != null) validateSessionObject(value.hunterSession, "Hunter session", "gate");
   if (value.bossSession != null) validateSessionObject(value.bossSession, "Boss battle session", "boss");
+  if (value.pausedBossSessions !== undefined) {
+    if (!record(value.pausedBossSessions)) invalid("Paused Boss sessions");
+    for (const [bossId, entry] of Object.entries(value.pausedBossSessions)) {
+      if (entry === undefined) continue;
+      validateSessionObject(entry, `Paused Boss session (${bossId})`, "boss");
+    }
+  }
   if (value.hunterInstructor !== undefined && value.hunterInstructor !== "anime" && value.hunterInstructor !== "human")
     invalid("Hunter instructor");
 }

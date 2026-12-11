@@ -7,14 +7,17 @@ import type { ActiveSessionState, AppState, FitnessLevel } from "./types";
 
 export type BossId = "stone_golem" | "shadow_wolf" | "flame_oni" | "frost_serpent" | "abyssal_monarch";
 export type BossBattleStatus = "idle" | "active" | "paused" | "completed" | "abandoned";
-export type BossAnimationState = "idle" | "prep" | "attack" | "hit" | "stagger" | "defeat";
+export type BossAnimationState = "idle" | "prep" | "lunge" | "attack" | "hit" | "stagger" | "defeat";
 export type PlayerAttackEffectKind =
   | "slash"
   | "earth_impact"
   | "directional_strike"
   | "energy_pull"
   | "core_surge"
-  | "focus_strike";
+  | "focus_strike"
+  | "shadow_claw"
+  | "phantom_lunge"
+  | "eclipse_surge";
 
 export interface BossDefinition {
   id: BossId;
@@ -43,10 +46,10 @@ export const BOSS_CATALOG: readonly BossDefinition[] = [
     name: "Shadow Wolf",
     tierLabel: "Easy",
     subtitle: "Nightfall Stalker",
-    playable: false,
+    playable: true,
     accentHex: "#9333EA",
     environmentLabel: "Moonlit shadow ridge",
-    description: "Fast shadow beast with glowing purple eyes. Planned for the next Boss Battle release.",
+    description: "Fast shadow beast with glowing purple eyes and trailing shadow energy. Defeat it with an agility, coordination, and endurance workout.",
   },
   {
     id: "flame_oni",
@@ -123,8 +126,23 @@ export interface CombatEffectSpec {
   heavy: boolean;
 }
 
-export function combatEffectForExercise(exerciseId: string, pattern?: string): CombatEffectSpec {
+export function combatEffectForExercise(exerciseId: string, pattern?: string, bossId?: BossId): CombatEffectSpec {
   const kind = movementKindForExercise(exerciseId, pattern);
+  if (bossId === "shadow_wolf") {
+    if (kind === "lunge") {
+      return { kind: "phantom_lunge", label: "Phantom Lunge", summary: "Controlled agility lunge slices through shadow aura", heavy: false };
+    }
+    if (kind === "squat") {
+      return { kind: "shadow_claw", label: "Split Fang Strike", summary: "Single-leg balance strike counters wolf speed", heavy: true };
+    }
+    if (kind === "push") {
+      return { kind: "shadow_claw", label: "Violet Slash", summary: "Controlled push-up tempo breaks wolf guard", heavy: false };
+    }
+    if (exerciseId === "cardio-walk") {
+      return { kind: "eclipse_surge", label: "Nightfall Endurance", summary: "Sustained aerobic pace exhausts shadow energy", heavy: true };
+    }
+    return { kind: "eclipse_surge", label: "Umbral Counter", summary: "Controlled coordination strike lands cleanly", heavy: false };
+  }
   if (kind === "push") {
     return { kind: "slash", label: "Kinetic Slash", summary: "Fast light strike from clean push-ups", heavy: false };
   }
@@ -213,6 +231,40 @@ function stepCountForMove(move: Move): number {
   return parsed.kind === "reps" ? Math.max(1, parsed.sets) : Math.max(1, parsed.sets ?? 1);
 }
 
+function shadowWolfMoves(level: FitnessLevel): {
+  warmup: Move[];
+  main: Move[];
+  cooldown: Move[];
+  durationMin: number;
+} {
+  const lungeReps = level === "advanced" ? "3 × 10 / leg" : level === "intermediate" ? "2 × 8 / leg" : "2 × 6 / leg";
+  const splitReps = level === "advanced" ? "3 × 12 / leg" : level === "intermediate" ? "3 × 10 / leg" : "2 × 8 / leg";
+  const birdDogReps = level === "advanced" ? "3 × 12 / side" : level === "intermediate" ? "3 × 10 / side" : "2 × 8 / side";
+  const pushId = level === "beginner" ? "push-incline" : "push-bw";
+  const pushReps = level === "advanced" ? "3 × 16" : level === "intermediate" ? "3 × 12" : "3 × 8";
+  const deadBugReps = level === "advanced" ? "3 × 12 / side" : level === "intermediate" ? "3 × 10 / side" : "2 × 8 / side";
+  const walkReps = level === "advanced" ? "1 × 10 min" : level === "intermediate" ? "1 × 8 min" : "1 × 5 min";
+  const rest = level === "advanced" ? 45 : 50;
+
+  return {
+    warmup: [
+      makeMove("mob-hip", "1 × 30 sec", 15, "Hip Flexor Stretch", "mobility", "Open hips smoothly before lunging."),
+    ],
+    main: [
+      makeMove("lunge-bw", lungeReps, rest, "Reverse Lunge", "squat", "Step back with smooth balance and control."),
+      makeMove("squat-split", splitReps, rest, "Split Squat", "squat", "Lower vertically with steady knee tracking."),
+      makeMove("core-birddog", birdDogReps, 35, "Bird Dog", "core", "Extend opposite arm and leg without twisting."),
+      makeMove(pushId, pushReps, rest, "Push-Up", "push", "Move with crisp, controlled cadence."),
+      makeMove("core-deadbug", deadBugReps, 35, "Dead Bug", "core", "Keep lower back quiet while extending."),
+      makeMove("cardio-walk", walkReps, 30, "Brisk Walk", "cardio", "Maintain brisk, sustainable endurance pacing."),
+    ],
+    cooldown: [
+      makeMove("rec-doorway-pec", "1 × 30 sec", 0, "Doorway Pec Stretch", "mobility", "Open chest and settle breathing."),
+    ],
+    durationMin: level === "advanced" ? 28 : level === "intermediate" ? 22 : 16,
+  };
+}
+
 /**
  * Computes exact authoritative battle HP so completing the user's personalized prescription
  * always reduces HP from maxHp cleanly to 0 without requiring extra workouts.
@@ -237,20 +289,34 @@ export function buildBossEncounterPlan(
         ? "beginner"
         : baseLevel;
 
-  const spec = experienceScaleSets(effectiveLevel);
-  const warmup: Move[] = [
-    makeMove("mob-catcow", "1 × 30 sec", 15, "Cat-Cow Mobility", "mobility", "Move spine smoothly with breathing."),
-  ];
-  const main: Move[] = [
-    makeMove(spec.push.id, spec.push.reps, spec.rest, "Push-Up", "push", "Brace torso and press smoothly."),
-    makeMove(spec.squat.id, spec.squat.reps, spec.rest, "Bodyweight Squat", "squat", "Sit hips back and drive tall."),
-    resolveEquipmentRow(state.profile?.equipment, spec.row.id, spec.row.reps, spec.rest),
-    makeMove(spec.lunge.id, spec.lunge.reps, spec.rest, "Reverse Lunge", "squat", "Control descent cleanly."),
-    makeMove(spec.plank.id, spec.plank.reps, 30, "Plank", "core", "Keep shoulders, hips, and heels steady."),
-  ];
-  const cooldown: Move[] = [
-    makeMove("rec-childs-pose", "1 × 30 sec", 0, "Child’s Pose", "mobility", "Recover breathing cleanly."),
-  ];
+  let warmup: Move[];
+  let main: Move[];
+  let cooldown: Move[];
+  let durationMin: number;
+
+  if (boss.id === "shadow_wolf") {
+    const wolf = shadowWolfMoves(effectiveLevel);
+    warmup = wolf.warmup;
+    main = wolf.main;
+    cooldown = wolf.cooldown;
+    durationMin = wolf.durationMin;
+  } else {
+    const spec = experienceScaleSets(effectiveLevel);
+    warmup = [
+      makeMove("mob-catcow", "1 × 30 sec", 15, "Cat-Cow Mobility", "mobility", "Move spine smoothly with breathing."),
+    ];
+    main = [
+      makeMove(spec.push.id, spec.push.reps, spec.rest, "Push-Up", "push", "Brace torso and press smoothly."),
+      makeMove(spec.squat.id, spec.squat.reps, spec.rest, "Bodyweight Squat", "squat", "Sit hips back and drive tall."),
+      resolveEquipmentRow(state.profile?.equipment, spec.row.id, spec.row.reps, spec.rest),
+      makeMove(spec.lunge.id, spec.lunge.reps, spec.rest, "Reverse Lunge", "squat", "Control descent cleanly."),
+      makeMove(spec.plank.id, spec.plank.reps, 30, "Plank", "core", "Keep shoulders, hips, and heels steady."),
+    ];
+    cooldown = [
+      makeMove("rec-childs-pose", "1 × 30 sec", 0, "Child’s Pose", "mobility", "Recover breathing cleanly."),
+    ];
+    durationMin = effectiveLevel === "advanced" ? 26 : effectiveLevel === "intermediate" ? 20 : 14;
+  }
 
   const allMoves = [...warmup, ...main, ...cooldown];
   const damagePerEvent: Record<string, number> = {};
@@ -275,7 +341,7 @@ export function buildBossEncounterPlan(
     protocolId: `boss-${boss.id}`,
     protocolName: `${boss.name} Trial`,
     reason: `Challenge ${boss.name} using your personalized ${effectiveLevel} targets.`,
-    durationMin: effectiveLevel === "advanced" ? 26 : effectiveLevel === "intermediate" ? 20 : 14,
+    durationMin,
     intensity: effectiveLevel === "advanced" ? "high" : effectiveLevel === "intermediate" ? "moderate" : "low",
     warmup,
     main,

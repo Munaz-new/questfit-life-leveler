@@ -1,23 +1,77 @@
 import { useEffect, useState } from "react";
-import arenaBgUrl from "@/assets/hunter-boss/stone-golem/arena-bg.webp";
-import attackUrl from "@/assets/hunter-boss/stone-golem/attack.webp";
-import defeatPoseUrl from "@/assets/hunter-boss/stone-golem/defeat-pose.webp";
-import defeatUrl from "@/assets/hunter-boss/stone-golem/defeat.webp";
-import hitUrl from "@/assets/hunter-boss/stone-golem/hit.webp";
-import idlePoseUrl from "@/assets/hunter-boss/stone-golem/idle-pose.webp";
-import idleUrl from "@/assets/hunter-boss/stone-golem/idle.webp";
-import prepUrl from "@/assets/hunter-boss/stone-golem/prep.webp";
-import staggerUrl from "@/assets/hunter-boss/stone-golem/stagger.webp";
-import type { BossAnimationState, PlayerAttackEffectKind } from "@/lib/leveluplife/hunterBoss";
+import stoneBgUrl from "@/assets/hunter-boss/stone-golem/arena-bg.webp";
+import stoneAttackUrl from "@/assets/hunter-boss/stone-golem/attack.webp";
+import stoneDefeatPoseUrl from "@/assets/hunter-boss/stone-golem/defeat-pose.webp";
+import stoneDefeatUrl from "@/assets/hunter-boss/stone-golem/defeat.webp";
+import stoneHitUrl from "@/assets/hunter-boss/stone-golem/hit.webp";
+import stoneIdlePoseUrl from "@/assets/hunter-boss/stone-golem/idle-pose.webp";
+import stoneIdleUrl from "@/assets/hunter-boss/stone-golem/idle.webp";
+import stonePrepUrl from "@/assets/hunter-boss/stone-golem/prep.webp";
+import stoneStaggerUrl from "@/assets/hunter-boss/stone-golem/stagger.webp";
+import wolfBgUrl from "@/assets/hunter-boss/shadow-wolf/arena-bg.webp";
+import wolfAttackUrl from "@/assets/hunter-boss/shadow-wolf/attack.webp";
+import wolfDefeatPoseUrl from "@/assets/hunter-boss/shadow-wolf/defeat-pose.webp";
+import wolfDefeatUrl from "@/assets/hunter-boss/shadow-wolf/defeat.webp";
+import wolfHitUrl from "@/assets/hunter-boss/shadow-wolf/hit.webp";
+import wolfIdlePoseUrl from "@/assets/hunter-boss/shadow-wolf/idle-pose.webp";
+import wolfIdleUrl from "@/assets/hunter-boss/shadow-wolf/idle.webp";
+import wolfLungeUrl from "@/assets/hunter-boss/shadow-wolf/lunge.webp";
+import wolfPrepUrl from "@/assets/hunter-boss/shadow-wolf/prep.webp";
+import wolfStaggerUrl from "@/assets/hunter-boss/shadow-wolf/stagger.webp";
+import type { BossAnimationState, BossId, PlayerAttackEffectKind } from "@/lib/leveluplife/hunterBoss";
 
-const SPRITES: Record<BossAnimationState, string> = {
-  idle: idleUrl,
-  prep: prepUrl,
-  attack: attackUrl,
-  hit: hitUrl,
-  stagger: staggerUrl,
-  defeat: defeatUrl,
+interface BossVisualBundle {
+  bg: string;
+  idlePose: string;
+  defeatPose: string;
+  sprites: Record<BossAnimationState, string>;
+  tierClass: string;
+  hpTextClass: string;
+  hpBarClass: string;
+  toastClass: string;
+}
+
+const STONE_GOLEM_VISUALS: BossVisualBundle = {
+  bg: stoneBgUrl,
+  idlePose: stoneIdlePoseUrl,
+  defeatPose: stoneDefeatPoseUrl,
+  sprites: {
+    idle: stoneIdleUrl,
+    prep: stonePrepUrl,
+    lunge: stoneAttackUrl,
+    attack: stoneAttackUrl,
+    hit: stoneHitUrl,
+    stagger: stoneStaggerUrl,
+    defeat: stoneDefeatUrl,
+  },
+  tierClass: "bg-amber-500/20 text-amber-200 ring-amber-400/35",
+  hpTextClass: "text-amber-100",
+  hpBarClass: "bg-amber-400",
+  toastClass: "text-amber-300 ring-amber-400/40",
 };
+
+const SHADOW_WOLF_VISUALS: BossVisualBundle = {
+  bg: wolfBgUrl,
+  idlePose: wolfIdlePoseUrl,
+  defeatPose: wolfDefeatPoseUrl,
+  sprites: {
+    idle: wolfIdleUrl,
+    prep: wolfPrepUrl,
+    lunge: wolfLungeUrl,
+    attack: wolfAttackUrl,
+    hit: wolfHitUrl,
+    stagger: wolfStaggerUrl,
+    defeat: wolfDefeatUrl,
+  },
+  tierClass: "bg-purple-500/25 text-purple-200 ring-purple-400/45",
+  hpTextClass: "text-purple-100",
+  hpBarClass: "bg-purple-500",
+  toastClass: "text-purple-200 ring-purple-400/45",
+};
+
+function visualsForBoss(bossId: BossId): BossVisualBundle {
+  return bossId === "shadow_wolf" ? SHADOW_WOLF_VISUALS : STONE_GOLEM_VISUALS;
+}
 
 function AttackEffectOverlay({
   effect,
@@ -29,6 +83,31 @@ function AttackEffectOverlay({
   reducedMotion: boolean;
 }) {
   if (!effect || strikeSeq === 0 || reducedMotion) return null;
+  if (effect === "shadow_claw") {
+    return (
+      <svg key={strikeSeq} viewBox="0 0 160 160" className="pointer-events-none absolute inset-0 m-auto size-40 animate-pulse opacity-90" aria-hidden="true">
+        <path d="M22 118 C62 84, 96 52, 138 22" fill="none" stroke="#E9D5FF" strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M32 132 C72 98, 104 66, 144 38" fill="none" stroke="#A855F7" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M18 102 C54 70, 86 42, 124 14" fill="none" stroke="#C084FC" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (effect === "phantom_lunge") {
+    return (
+      <svg key={strikeSeq} viewBox="0 0 160 160" className="pointer-events-none absolute inset-0 m-auto size-40 animate-pulse opacity-90" aria-hidden="true">
+        <path d="M16 96 L128 60 L108 82 L134 94" fill="none" stroke="#D8B4FE" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" />
+        <path d="M24 72 L96 50" fill="none" stroke="#9333EA" strokeWidth="2.5" strokeLinecap="round" />
+      </svg>
+    );
+  }
+  if (effect === "eclipse_surge") {
+    return (
+      <svg key={strikeSeq} viewBox="0 0 160 160" className="pointer-events-none absolute inset-0 m-auto size-40 animate-ping opacity-80" aria-hidden="true">
+        <circle cx="80" cy="86" r="40" fill="none" stroke="#A855F7" strokeWidth="4" />
+        <circle cx="80" cy="86" r="22" fill="none" stroke="#F3E8FF" strokeWidth="2.5" />
+      </svg>
+    );
+  }
   if (effect === "slash") {
     return (
       <svg key={strikeSeq} viewBox="0 0 160 160" className="pointer-events-none absolute inset-0 m-auto size-36 animate-pulse opacity-90" aria-hidden="true">
@@ -59,19 +138,8 @@ function AttackEffectOverlay({
   );
 }
 
-export function StoneGolemArena({
-  bossName,
-  tierLabel,
-  currentHp,
-  maxHp,
-  completedSets,
-  totalSets,
-  animState,
-  paused = false,
-  effectKind,
-  strikeSeq = 0,
-  feedbackText,
-}: {
+export interface BossArenaProps {
+  bossId?: BossId;
   bossName: string;
   tierLabel: string;
   currentHp: number;
@@ -83,7 +151,22 @@ export function StoneGolemArena({
   effectKind?: PlayerAttackEffectKind;
   strikeSeq?: number;
   feedbackText?: string | null;
-}) {
+}
+
+export function HunterBossArena({
+  bossId = "stone_golem",
+  bossName,
+  tierLabel,
+  currentHp,
+  maxHp,
+  completedSets,
+  totalSets,
+  animState,
+  paused = false,
+  effectKind,
+  strikeSeq = 0,
+  feedbackText,
+}: BossArenaProps) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [backgrounded, setBackgrounded] = useState(() =>
     typeof document !== "undefined" ? document.hidden : false,
@@ -116,22 +199,24 @@ export function StoneGolemArena({
     };
   }, []);
 
+  const visuals = visualsForBoss(bossId);
   const hpPct = maxHp > 0 ? Math.max(0, Math.min(100, Math.round((currentHp / maxHp) * 100))) : 0;
   const defeated = currentHp === 0;
   const freezeAnimation = paused || reducedMotion || backgrounded;
   const spriteSrc = freezeAnimation
-    ? (defeated ? defeatPoseUrl : idlePoseUrl)
-    : SPRITES[animState];
+    ? (defeated ? visuals.defeatPose : visuals.idlePose)
+    : visuals.sprites[animState];
 
   return (
     <section
       aria-label={`${bossName} battle arena`}
+      data-boss-id={bossId}
       className="relative overflow-hidden rounded-2xl border border-border bg-slate-950 text-white shadow-sm"
     >
       {/* Layer 1: Static cinematic environment */}
       <div className="relative h-52 w-full sm:h-60">
         <img
-          src={arenaBgUrl}
+          src={visuals.bg}
           alt=""
           className="h-full w-full object-cover object-center opacity-90"
           draggable={false}
@@ -146,13 +231,13 @@ export function StoneGolemArena({
         {/* Layer 2: Separated HUD health bar & boss status */}
         <div className="absolute inset-x-0 top-0 z-10 px-3.5 pt-3">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-sm font-bold tracking-tight text-white">{bossName}</span>
-              <span className="shrink-0 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-200 ring-1 ring-amber-400/35">
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ring-1 ${visuals.tierClass}`}>
                 {tierLabel}
               </span>
             </div>
-            <span className="shrink-0 font-semibold tabular-nums text-amber-100" data-testid="boss-hp-text">
+            <span className={`shrink-0 font-semibold tabular-nums ${visuals.hpTextClass}`} data-testid="boss-hp-text">
               {currentHp} / {maxHp} HP
             </span>
           </div>
@@ -165,7 +250,7 @@ export function StoneGolemArena({
             className="mt-1.5 h-2.5 w-full overflow-hidden rounded-full bg-white/15 ring-1 ring-white/10"
           >
             <div
-              className="h-full rounded-full bg-amber-400 transition-[width] duration-300"
+              className={`h-full rounded-full transition-[width] duration-300 ${visuals.hpBarClass}`}
               style={{ width: `${hpPct}%` }}
             />
           </div>
@@ -189,7 +274,7 @@ export function StoneGolemArena({
 
         {/* Layer 5: Floating feedback indicator & bottom status */}
         {feedbackText && (
-          <div className="pointer-events-none absolute bottom-8 right-3 z-10 rounded-full bg-slate-900/90 px-2.5 py-1 text-[11px] font-semibold text-amber-300 ring-1 ring-amber-400/40 shadow-sm">
+          <div className={`pointer-events-none absolute bottom-8 right-3 z-10 rounded-full bg-slate-900/90 px-2.5 py-1 text-[11px] font-semibold ring-1 shadow-sm ${visuals.toastClass}`}>
             {feedbackText}
           </div>
         )}
@@ -205,4 +290,8 @@ export function StoneGolemArena({
       </div>
     </section>
   );
+}
+
+export function StoneGolemArena(props: BossArenaProps) {
+  return <HunterBossArena bossId="stone_golem" {...props} />;
 }

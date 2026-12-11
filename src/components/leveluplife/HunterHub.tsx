@@ -3,7 +3,8 @@ import { ChevronLeft, Lock, Swords } from "lucide-react";
 import { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import stoneGolemIdlePoseUrl from "@/assets/hunter-boss/stone-golem/idle-pose.webp";
-import { BOSS_CATALOG, buildBossEncounterPlan } from "@/lib/leveluplife/hunterBoss";
+import shadowWolfIdlePoseUrl from "@/assets/hunter-boss/shadow-wolf/idle-pose.webp";
+import { BOSS_CATALOG, buildBossEncounterPlan, type BossId } from "@/lib/leveluplife/hunterBoss";
 import { hunterTitleProgress } from "@/lib/leveluplife/hunterTitles";
 import { useApp } from "@/lib/leveluplife/store";
 import { readStudioWorkouts, studioStorageKey } from "@/lib/leveluplife/studioProgression";
@@ -137,10 +138,18 @@ function HunterTitlesView() {
   );
 }
 
+const BOSS_THUMBS: Partial<Record<BossId, string>> = {
+  stone_golem: stoneGolemIdlePoseUrl,
+  shadow_wolf: shadowWolfIdlePoseUrl,
+};
+
 function HunterBossesView() {
   const { state } = useApp();
-  const stonePlan = useMemo(
-    () => buildBossEncounterPlan("stone_golem", state),
+  const bossPlans = useMemo(
+    () => ({
+      stone_golem: buildBossEncounterPlan("stone_golem", state),
+      shadow_wolf: buildBossEncounterPlan("shadow_wolf", state),
+    }),
     [state.profile?.level, state.profile?.equipment, state.adaptiveBoost],
   );
   const progress = state.hunterBoss;
@@ -158,25 +167,35 @@ function HunterBossesView() {
 
       <div className="space-y-3">
         {playableBosses.map(boss => {
+          const plan = boss.id === "shadow_wolf" ? bossPlans.shadow_wolf : bossPlans.stone_golem;
           const rec = progress?.battles[boss.id];
+          const savedSession = state.bossSession?.bossBattle.bossId === boss.id
+            ? state.bossSession
+            : state.pausedBossSessions?.[boss.id];
           const defeatedCount = progress?.defeatedCounts[boss.id] ?? 0;
           const isOngoing = Boolean(
-            state.bossSession?.bossBattle.bossId === boss.id &&
-            rec && rec.battleId === state.bossSession.bossBattle.battleId &&
+            savedSession &&
+            rec && rec.battleId === savedSession.bossBattle.battleId &&
             (rec.status === "active" || rec.status === "paused"),
           );
-          const hp = isOngoing && rec ? rec.currentHp : stonePlan.maxHp;
-          const maxHp = isOngoing && rec ? rec.maxHp : stonePlan.maxHp;
+          const hp = isOngoing && rec ? rec.currentHp : plan.maxHp;
+          const maxHp = isOngoing && rec ? rec.maxHp : plan.maxHp;
           const pct = maxHp > 0 ? Math.max(0, Math.min(100, Math.round((hp / maxHp) * 100))) : 0;
           const actionLabel = isOngoing
             ? (rec?.status === "paused" ? "Resume battle" : "Continue battle")
             : "Enter battle";
+          const isWolf = boss.id === "shadow_wolf";
+          const badgeCls = isWolf
+            ? "bg-purple-500/25 text-purple-200 ring-purple-400/45"
+            : "bg-amber-500/20 text-amber-200 ring-amber-400/35";
+          const hpTextCls = isWolf ? "text-purple-200" : "text-amber-200";
+          const hpBarCls = isWolf ? "bg-purple-500" : "bg-amber-400";
 
           return (
             <article key={boss.id} className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
               <div className="flex items-center gap-3.5 bg-slate-950 p-3.5 text-white">
                 <img
-                  src={stoneGolemIdlePoseUrl}
+                  src={BOSS_THUMBS[boss.id] ?? stoneGolemIdlePoseUrl}
                   alt={boss.name}
                   className="size-20 shrink-0 rounded-xl bg-slate-900/90 object-contain p-1 ring-1 ring-white/10"
                   draggable={false}
@@ -184,18 +203,18 @@ function HunterBossesView() {
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-base font-bold tracking-tight text-white">{boss.name}</h2>
-                    <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-amber-200 ring-1 ring-amber-400/35">
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] ring-1 ${badgeCls}`}>
                       {boss.tierLabel}
                     </span>
                   </div>
-                  <p className="text-xs text-white/75">{boss.subtitle} · {stonePlan.session.durationMin} min trial</p>
+                  <p className="text-xs text-white/75">{boss.subtitle} · {plan.session.durationMin} min trial</p>
                   <div className="pt-1">
-                    <div className="flex items-center justify-between text-[11px] text-amber-200">
+                    <div className={`flex items-center justify-between text-[11px] ${hpTextCls}`}>
                       <span>{isOngoing ? (rec?.status === "paused" ? "Paused battle" : "Active battle") : "Ready"}</span>
                       <span className="tabular-nums">{hp} / {maxHp} HP</span>
                     </div>
                     <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-                      <div className="h-full rounded-full bg-amber-400" style={{ width: `${pct}%` }} />
+                      <div className={`h-full rounded-full ${hpBarCls}`} style={{ width: `${pct}%` }} />
                     </div>
                   </div>
                 </div>
@@ -207,6 +226,7 @@ function HunterBossesView() {
                 )}
                 <Link
                   to="/hunter-boss"
+                  search={{ boss: boss.id }}
                   className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring"
                 >
                   <Swords size={16} aria-hidden="true" /> {actionLabel}

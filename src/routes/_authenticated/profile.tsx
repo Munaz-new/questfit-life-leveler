@@ -48,7 +48,7 @@ import { workoutDateKey } from "@/lib/leveluplife/workoutActivity";
 import { trainingPreferences } from "@/lib/leveluplife/workoutRecommendation";
 import { selectWorkspace } from "@/lib/leveluplife/workspace";
 
-const APP_VERSION_FALLBACK = "1.41";
+const APP_VERSION_FALLBACK = "1.42";
 
 function detectAppVersion(): string {
   if (typeof navigator !== "undefined") {
